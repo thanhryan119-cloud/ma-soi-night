@@ -39,7 +39,7 @@ export function ChatMilestone({ m }: { m: ChatMessage }) {
   const label = [m.g ? `${t("social.markGame", { n: m.g })}` : null, stage, chatTime(m.t)].filter(Boolean).join(" · ");
   return (
     <div
-      className="my-2 flex items-center gap-2 text-[11px] font-semibold tracking-wide text-gold/80"
+      className="my-2 flex items-center gap-2 text-2xs font-semibold tracking-wide text-gold/80"
       role="separator"
     >
       <span className="h-px flex-1 bg-gold/25" />
@@ -134,7 +134,7 @@ export function SocialPanel({
 
   return (
     <div
-      className={`@container tarot-frame flex min-h-0 flex-col overflow-hidden rounded-lg border border-gold/40 bg-night-900/85 ${className}`}
+      className={`@container tarot-frame chat-frame flex min-h-0 flex-col overflow-hidden rounded-lg border border-gold/40 bg-night-900/85 ${className}`}
     >
       <div className="flex shrink-0 items-center gap-1 border-b border-gold/25 px-1.5 py-1" role="tablist" aria-label={t("social.title")}>
         {tabs.map((x) => (
@@ -146,13 +146,13 @@ export function SocialPanel({
             onClick={() => setTab(x.id)}
             aria-label={x.label}
             title={x.label}
-            className={`flex min-w-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-bold whitespace-nowrap ${tab === x.id ? "bg-gold/15 text-gold ring-1 ring-gold/40" : "text-white/60 hover:text-white"}`}
+            className={`flex min-w-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-bold whitespace-nowrap pointer-coarse:min-h-10 pointer-coarse:min-w-11 pointer-coarse:justify-center ${tab === x.id ? "bg-gold/15 text-gold ring-1 ring-gold/40" : "text-white/60 hover:text-white"}`}
           >
             <span aria-hidden>{x.icon}</span>
             {/* In a narrow box only the open tab spells out its name. */}
             <span className={`truncate ${tab === x.id ? "" : "hidden @[30rem]:inline"}`}>{x.label}</span>
             {x.unread > 0 && (
-              <span className="rounded-full bg-blood px-1.5 text-[10px] font-bold text-white">{x.unread > 99 ? "99+" : x.unread}</span>
+              <span className="rounded-full bg-blood px-1.5 text-2xs font-bold text-white">{x.unread > 99 ? "99+" : x.unread}</span>
             )}
           </button>
         ))}
@@ -240,7 +240,7 @@ function VoiceBar({
   const rank = (p: (typeof people)[number]) => (isTalking(p) ? 0 : p.muted || p.listenOnly ? 2 : 1);
   const sorted = people.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map((x) => x.p);
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 px-2 py-1.5">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-white/10 px-1.5 py-1 max-sm:[&>.btn-sm]:px-2 max-sm:[&>.btn-sm]:text-xs">
       {!voice.joined ? (
         <button
           type="button"
@@ -295,7 +295,7 @@ function VoiceBar({
           onClick={togglePeople}
           aria-expanded={showPeople}
           title={showPeople ? t("voice.hidePeople") : t("voice.showPeople")}
-          className={`ml-auto flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${anyTalking ? "border-emerald-400/70 text-emerald-300" : "border-white/15 text-white/60 hover:text-white"}`}
+          className={`ml-auto flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 pointer-coarse:min-h-9 text-xs font-bold ${anyTalking ? "border-emerald-400/70 text-emerald-300" : "border-white/15 text-white/60 hover:text-white"}`}
         >
           🎙️ {people.length}
           <span className="sr-only">{t("voice.inCall", { count: people.length })}</span>
@@ -315,9 +315,9 @@ function VoiceBar({
                   ) : (
                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-night-700">🎙️</span>
                   )}
-                  {p.muted && <span className="absolute -right-1 -bottom-1 text-[10px]">🔇</span>}
+                  {p.muted && <span className="absolute -right-1 -bottom-1 text-2xs">🔇</span>}
                 </span>
-                <span className={`truncate text-[11px] ${talking ? "font-bold text-emerald-300" : "text-white/60"}`}>{label(p.from)}</span>
+                <span className={`truncate text-2xs ${talking ? "font-bold text-emerald-300" : "text-white/60"}`}>{label(p.from)}</span>
               </li>
             );
           })}
@@ -474,9 +474,10 @@ function Chat({
 
   return (
     <>
+      {/* Phones keep the room for the messages: tapping a name filters, and only then this row shows. */}
       {speakers.length > 1 && (
         <div
-          className={`flex shrink-0 items-center gap-1.5 border-b px-2 py-0.5 text-xs ${filter ? "border-gold/25 bg-night-800/80 text-gold" : "border-white/10 text-white/50"}`}
+          className={`shrink-0 items-center gap-1.5 border-b px-2 py-0.5 text-xs ${filter ? "flex" : "hidden lg:flex"} ${filter ? "border-gold/25 bg-night-800/80 text-gold" : "border-white/10 text-white/50"}`}
         >
           <label htmlFor="chat-filter" className="shrink-0">
             🔎 {t("social.filterLabel")}
@@ -548,7 +549,7 @@ function Chat({
                   )}
                   <div className="min-w-0 max-w-[80%]">
                     {!followUp && (
-                      <div className="truncate text-[11px] leading-tight text-white/50">
+                      <div className="truncate text-2xs leading-tight text-white/50">
                         <button
                           type="button"
                           onClick={() =>

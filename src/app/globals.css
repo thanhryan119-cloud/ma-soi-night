@@ -4,6 +4,7 @@
 @theme {
   --font-sans: var(--font-title), var(--font-body), Georgia, serif;
   --font-display: var(--font-title), Georgia, serif;
+  --text-2xs: 0.6875rem;
   --color-night-950: #07060f;
   --color-night-900: #141030;
   --color-night-800: #1a153d;
@@ -17,6 +18,19 @@
 
 :root {
   color-scheme: dark;
+  /* Notch, rounded corners and home bar (0 on screens without them). */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+/* Phones: the gothic title font reads small, so the small sizes go up a notch. */
+@media (max-width: 639px) {
+  :root {
+    --text-2xs: 0.75rem;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+  }
 }
 
 html {
@@ -27,6 +41,8 @@ body {
   background: transparent;
   color: #efe3c2;
   min-height: 100%;
+  padding-left: var(--sal);
+  padding-right: var(--sar);
 }
 
 body {
@@ -201,6 +217,11 @@ html { scroll-behavior: smooth; }
 }
 @utility btn-sm {
   @apply min-h-8 rounded px-2.5 py-1 text-sm;
+  /* A fingertip needs more than a mouse pointer. */
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 @utility ui-input {
   @apply w-full rounded-md border border-gold/30 bg-night-900 px-4 py-3 text-lg text-white outline-none placeholder:text-white/30 focus:border-gold;
@@ -213,6 +234,35 @@ html { scroll-behavior: smooth; }
 }
 @utility chip {
   @apply inline-flex items-center gap-1 rounded border border-gold/25 bg-gold/[0.06] px-2 py-0.5 text-xs;
+}
+
+/* Touch screens: fields under 16px make iPhones zoom the page in when tapped. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea {
+    font-size: max(1rem, 1em);
+    min-height: 2.75rem;
+  }
+}
+
+/* The ☰ menu on phones: icon buttons become rows with their name spelled out. */
+.menu-panel > * {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.menu-panel .sr-only {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+
+/* Phones: the chat runs edge to edge, so the corner stars would sit on its tabs and buttons. */
+@media (max-width: 1023px) {
+  .chat-frame::after { display: none; }
 }
 
 .moon {

@@ -34,7 +34,7 @@ function useOwnerAction() {
 }
 
 /** Who runs the room, and the owner's buttons (lobby: settings + start, game over: new game). */
-export function OwnerBar({ state, onSettings }: { state: ClientState; onSettings: () => void }) {
+export function OwnerBar({ state, onSettings, start = true }: { state: ClientState; onSettings: () => void; start?: boolean }) {
   const t = useT();
   const act = useOwnerAction();
   if (!state.machineHost) return null;
@@ -47,25 +47,30 @@ export function OwnerBar({ state, onSettings }: { state: ClientState; onSettings
 
   // The owner setting up the lobby: one slim row of small buttons with the bots
   // on the right (share and settings sit in the header, see OwnerTools), so the roles get the room.
+  // Phones leave the start buttons out (`start`): they sit at the bottom of the screen, see OwnerStart.
   if (iOwn && kind === "lobby") {
     const bots = state.players.filter((p) => p.isBot).length;
     return (
       <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-        <button className={`btn-primary ${TOOL}`} disabled={!ready} onClick={() => act({ type: "start" })}>
-          🌙 {t("host.start")}
-        </button>
-        <button className={`btn-gold ${TOOL}`} title={t("owner.playNowDesc")} onClick={() => act({ type: "playNow" })}>
-          ▶ {t("owner.playNow")}
-        </button>
-        {!ready && (
+        {start && (
+          <>
+            <button className={`btn-primary ${TOOL}`} disabled={!ready} onClick={() => act({ type: "start" })}>
+              🌙 {t("host.start")}
+            </button>
+            <button className={`btn-gold ${TOOL}`} title={t("owner.playNowDesc")} onClick={() => act({ type: "playNow" })}>
+              ▶ {t("owner.playNow")}
+            </button>
+          </>
+        )}
+        {start && !ready && (
           <span className="text-xs text-white/50">
             {n < MIN_PLAYERS
               ? t("err.notEnoughPlayers", { min: MIN_PLAYERS })
               : t("host.mismatch", { roles: totalRoles(state.settings.roleCounts), players: n })}
           </span>
         )}
-        <span className="ml-auto flex shrink-0 items-center gap-1.5">
-          <span className="text-xs text-white/60">{t("lobbySetup.bots", { count: bots })}</span>
+        <span className={`flex shrink-0 items-center gap-1.5 ${start ? "ml-auto" : "w-full"}`}>
+          <span className={`text-xs text-white/60 ${start ? "" : "min-w-0 flex-1 leading-tight"}`}>{t("lobbySetup.bots", { count: bots })}</span>
           <AddBots players={n} onAdd={(count) => act({ type: "addBots", count })} />
           <button className={`btn-ghost ${TOOL}`} disabled={!bots} onClick={() => act({ type: "removeBots" })}>
             {t("host.removeBots")}
@@ -116,6 +121,30 @@ export function OwnerBar({ state, onSettings }: { state: ClientState; onSettings
           🔁 {t("host.newGame")}
         </button>
       )}
+    </div>
+  );
+}
+
+/** Phones: the lobby owner's two ways to start, at the bottom of the screen, with what is still missing. */
+export function OwnerStart({ state }: { state: ClientState }) {
+  const t = useT();
+  const act = useOwnerAction();
+  if (!state.machineHost || !state.me || state.me.id !== state.ownerId || state.phase.kind !== "lobby") return null;
+  const n = state.players.length;
+  const roles = totalRoles(state.settings.roleCounts);
+  const missing =
+    n < MIN_PLAYERS ? t("err.notEnoughPlayers", { min: MIN_PLAYERS }) : roles !== n ? t("host.mismatch", { roles, players: n }) : null;
+  return (
+    <div className="flex shrink-0 flex-col gap-1.5">
+      {missing && <p className="text-center text-xs leading-tight text-white/60">{missing}</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <button className="btn-gold px-2 text-sm leading-tight" title={t("owner.playNowDesc")} onClick={() => act({ type: "playNow" })}>
+          ▶ {t("owner.playNow")}
+        </button>
+        <button className="btn-primary px-2 text-sm leading-tight" disabled={!!missing} onClick={() => act({ type: "start" })}>
+          🌙 {t("host.start")}
+        </button>
+      </div>
     </div>
   );
 }

@@ -133,12 +133,12 @@ export function GhostLog({
                           />
                         ) : m.name ? (
                           <span className="truncate text-sm font-bold text-sky-200">
-                            {m.name} <span className="text-[10px] font-normal text-white/50">👁️ {t("ghostChat.spectator")}</span>
+                            {m.name} <span className="text-2xs font-normal text-white/50">👁️ {t("ghostChat.spectator")}</span>
                           </span>
                         ) : (
                           <b className="text-sm">?</b>
                         )}
-                        <span className="shrink-0 text-[10px] text-white/40">
+                        <span className="shrink-0 text-2xs text-white/40">
                           {new Date(m.t).toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",

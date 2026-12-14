@@ -19,6 +19,7 @@ import { SocialPanel } from "@/components/SocialPanel";
 import { RolesInPlay } from "@/components/RolesInPlay";
 import { ProphecyEnd, prophecyPending } from "@/components/Prophecy";
 import { SfxToggle } from "@/components/Sfx";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { play } from "@/lib/sfx";
 import { useSocial } from "@/lib/social";
 import { ShareRoom } from "@/components/ShareRoom";
@@ -33,7 +34,7 @@ import { useMyStats } from "@/lib/stats";
 import { roleTier } from "@shared/achievements";
 import { useRouter } from "next/navigation";
 import { speak, stopSpeaking, ttsHeard, unlockTts, useTtsSupported } from "@/lib/tts";
-import { LobbyHelp, LobbySetup, OwnerBar, OwnerSettings, OwnerTools } from "./OwnerPanel";
+import { LobbyHelp, LobbySetup, OwnerBar, OwnerSettings, OwnerStart, OwnerTools } from "./OwnerPanel";
 
 type Props = { state: ClientState; offset: number; connected: boolean };
 type Ctx = { state: ClientState; me: MeView; players: Map<string, PlayerView> };
@@ -109,8 +110,8 @@ export function PlayerGame({ state, offset, connected }: Props) {
 
   return (
     <WideCtx.Provider value={wide}>
-    <div className={`fixed inset-0 flex flex-col overflow-hidden transition-colors duration-700`}>
-      <header className={`flex shrink-0 items-center gap-2.5 border-b border-white/5 px-3 py-2 pr-28 ${wide ? "lg:px-6" : ""}`}>
+    <div className="fixed inset-0 flex flex-col overflow-hidden pt-(--sat) pr-(--sar) pb-(--sab) pl-(--sal)">
+      <header className={`relative z-40 flex shrink-0 items-center border-b border-white/5 px-3 ${wide ? "gap-2.5 py-2 pr-28 lg:px-6" : "gap-2 py-1.5"}`}>
         <ProfileLink playerId={self.id}>
           <Avatar p={self} size="sm" />
         </ProfileLink>
@@ -120,9 +121,19 @@ export function PlayerGame({ state, offset, connected }: Props) {
         </div>
         {!connected && <ConnectionDot connected={false} />}
         {!wide && !INLINE_CHAT.has(kind) && <PhoneChatButton state={state} viewer={me.id} />}
-        <SfxToggle />
-        <RoomWindows state={state} />
-        <LeaveButton state={state} />
+        {wide ? (
+          <>
+            <SfxToggle />
+            <RoomWindows state={state} />
+            <LeaveButton state={state} />
+          </>
+        ) : (
+          <HeaderMenu>
+            <SfxToggle />
+            <RoomWindows state={state} />
+            <LeaveButton state={state} />
+          </HeaderMenu>
+        )}
       </header>
       <AchievementPopup />
 
@@ -134,13 +145,13 @@ export function PlayerGame({ state, offset, connected }: Props) {
 
       {kind !== "lobby" && kind !== "gameOver" && (
         <div className={`mx-auto w-full shrink-0 px-3 pt-2 ${wide ? "max-w-[1600px] lg:px-4" : "max-w-md"}`}>
-          <RolesInPlay state={state} />
+          <RolesInPlay state={state} slim={!wide} />
         </div>
       )}
 
       {!me.alive && kind !== "gameOver" && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-blood/30 bg-blood/10 px-3 py-1.5 text-xs">
-          <span className="min-w-0 flex-1 truncate">💀 {t("player.spectator")}</span>
+        <div className="flex shrink-0 items-center gap-2 border-b border-blood/30 bg-blood/10 px-3 py-1 text-xs">
+          <span className="line-clamp-2 min-w-0 flex-1 leading-tight">💀 {t("player.spectator")}</span>
           {state.prophecy && (
             <button className="btn-gold btn-sm relative shrink-0" onClick={() => setSheet("prophecy")}>
               🔮 {t("prophecy.button")}
@@ -191,7 +202,7 @@ export function PlayerGame({ state, offset, connected }: Props) {
       )}
 
       {showRoleButton && !wide && (
-        <footer className="mx-auto w-full max-w-md shrink-0 border-t border-white/10 px-3 py-2">
+        <footer className="mx-auto w-full max-w-md shrink-0 border-t border-white/10 px-3 py-1.5">
           <button className="btn-ghost w-full" onClick={() => setSheet("role")}>
             🂠 {t("player.showRole")}
           </button>
@@ -249,7 +260,7 @@ function PhoneChatButton({ state, viewer }: { state: ClientState; viewer: string
         title={t("social.title")}
       >
         💬
-        {unread > 0 && <span className="rounded-full bg-blood px-1.5 text-[10px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+        {unread > 0 && <span className="rounded-full bg-blood px-1.5 text-2xs font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
         <Sheet title={`💬 ${t("social.title")}`} onClose={() => setOpen(false)}>
@@ -355,7 +366,7 @@ function RenameMe({ self }: { self: PlayerView }) {
       </ProfileLink>
       <button
         type="button"
-        className="shrink-0 rounded px-1 text-xs text-white/50 hover:text-gold"
+        className="relative shrink-0 rounded px-1 text-xs text-white/50 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-gold"
         onClick={() => {
           // Guests keep the name they joined with: changing it needs an account.
           if (!signedIn) return toast(t("err.signInToRename"), "info");
@@ -399,6 +410,9 @@ function LeaveButton({ state }: { state: ClientState }) {
  */
 /** About how long reading the narration aloud takes at normal speed (same rule as the host screen). */
 const readingMs = (text: string) => 1500 + text.split(/\s+/).filter(Boolean).length * 350;
+
+/** How fast a phone can read the narration. */
+const RATES = [1, 1.25, 1.5, 1.75, 2];
 
 function NarrationBanner({ state }: { state: ClientState }) {
   const t = useT();
@@ -461,21 +475,36 @@ function NarrationBanner({ state }: { state: ClientState }) {
   };
   return (
     <div className="mx-auto w-full max-w-md shrink-0 px-3 pt-2">
-      <div className="max-h-28 overflow-y-auto rounded-lg border border-gold/40 bg-night-900/80 px-3 py-2 text-sm leading-snug">
+      <div className="max-h-24 [@media(max-height:700px)]:max-h-[3.25rem] overflow-y-auto rounded-lg border border-gold/40 bg-night-900/80 px-3 py-2 lg:max-h-28 text-sm leading-snug">
         {canTts && (
           <button
             type="button"
             onClick={toggle}
-            className="float-right ml-2 rounded px-1.5 text-base"
+            className="float-right -mt-1.5 -mr-1.5 ml-1 rounded px-1.5 text-lg pointer-coarse:h-11 pointer-coarse:w-11 lg:m-0 lg:ml-2 lg:text-base"
             title={voice ? t("owner.voiceOff") : t("owner.voiceOn")}
             aria-pressed={voice}
           >
             {voice ? "🔊" : "🔇"}
           </button>
         )}
+        {/* Phones: one tap goes to the next speed, the list opens on a computer. */}
+        {canTts && voice && (
+          <button
+            type="button"
+            className="float-right -mt-1.5 ml-1 rounded px-1 text-xs font-bold text-white/70 tabular-nums pointer-coarse:h-11 pointer-coarse:min-w-11 lg:hidden"
+            onClick={() => {
+              const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+              storage.set("msn:voiceRate", r);
+              setRate(r);
+            }}
+            aria-label={`${t("host.voiceSpeed")} ${rate}×`}
+          >
+            {rate}×
+          </button>
+        )}
         {canTts && voice && (
           <select
-            className="ui-select float-right ml-1 w-auto px-1 py-0 text-xs"
+            className="ui-select max-lg:hidden float-right ml-1 w-auto px-1 py-0 text-xs"
             value={rate}
             onChange={(e) => {
               const r = Number(e.target.value);
@@ -485,7 +514,7 @@ function NarrationBanner({ state }: { state: ClientState }) {
             aria-label={t("host.voiceSpeed")}
             title={t("host.voiceSpeed")}
           >
-            {[1, 1.25, 1.5, 1.75, 2].map((r) => (
+            {RATES.map((r) => (
               <option key={r} value={r}>
                 ⏩ {r}×
               </option>
@@ -503,8 +532,8 @@ function NarrationBanner({ state }: { state: ClientState }) {
 function Sheet({ title, onClose, children }: { title?: string; onClose: () => void; children: React.ReactNode }) {
   const t = useT();
   return (
-    <div className="rise absolute inset-0 z-50 flex flex-col bg-night-950">
-      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-2">
+    <div className="rise absolute inset-0 z-50 flex flex-col bg-night-950 pt-(--sat) pr-(--sar) pb-(--sab) pl-(--sal)">
+      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-1.5">
         <h3 className="min-w-0 flex-1 truncate font-bold">{title}</h3>
         <button className="btn-ghost btn-sm" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
           ✕
@@ -611,7 +640,7 @@ function Defense({ state, me, players, offset }: Ctx & { offset: number }) {
   const wide = useWideLayout();
   const act = usePlayerAction();
   const done = !!me.defenseDone;
-  // Phones: the page scrolls and the chat keeps at least half the screen, so a
+  // Phones: the page scrolls and the chat keeps a good part of the screen, so a
   // short screen (Safari's bars, several nominees) can never squeeze it away.
   return (
     <Fill scroll={!wide}>
@@ -625,7 +654,7 @@ function Defense({ state, me, players, offset }: Ctx & { offset: number }) {
         <Nominees state={state} players={players} compact={!wide} />
       </div>
       {me.onStand && <p className="shrink-0 rounded-lg bg-gold/20 px-3 py-1.5 text-center text-sm font-bold text-gold">{t("player.onStandYou")}</p>}
-      {wide ? <div className="flex-1" /> : <SocialPanel state={state} viewer={me.id} className="min-h-[50dvh] flex-1" />}
+      {wide ? <div className="flex-1" /> : <SocialPanel state={state} viewer={me.id} className="min-h-[min(50dvh,20rem)] flex-1" />}
       {me.onStand && me.alive && (
         <button className="btn-primary shrink-0 py-3" disabled={done} onClick={() => act({ type: "endDefense" })}>
           {done ? t("player.defenseEnded") : t("player.endDefense")}
@@ -639,7 +668,18 @@ function Defense({ state, me, players, offset }: Ctx & { offset: number }) {
 // Lobby & role card
 // ---------------------------------------------------------------------------
 
-function Lobby({ state, offset, onOwnerSettings }: { state: ClientState; offset: number; onOwnerSettings: () => void }) {
+function Lobby(props: { state: ClientState; offset: number; onOwnerSettings: () => void }) {
+  const wide = useWideLayout();
+  return (
+    <>
+      <LobbyBody {...props} />
+      {/* Phones: the owner's start buttons stay under the thumb while the setup above scrolls. */}
+      {!wide && <OwnerStart state={props.state} />}
+    </>
+  );
+}
+
+function LobbyBody({ state, offset, onOwnerSettings }: { state: ClientState; offset: number; onOwnerSettings: () => void }) {
   const t = useT();
   const wide = useWideLayout();
   const iOwn = state.machineHost && state.ownerId === state.me?.id;
@@ -649,14 +689,14 @@ function Lobby({ state, offset, onOwnerSettings }: { state: ClientState; offset:
     <Fill scroll={!wide}>
       {/* The owner gets a slim header so the bots and roles below have the room. */}
       <div className={`flex shrink-0 items-center ${iOwn ? "gap-2" : "gap-3"}`}>
-        <SceneArt scene="night" className={`${iOwn ? "h-8" : "h-12"} w-auto shrink-0`} />
+        <SceneArt scene="night" className={`${iOwn ? "h-8 max-sm:hidden" : "h-12"} w-auto shrink-0`} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-bold">{iOwn ? `👑 ${t("owner.setUp")}` : state.machineHost ? t("owner.waitingOwner") : t("player.waitingHost")}</h2>
+          <h2 className="line-clamp-2 leading-tight font-bold">{iOwn ? `👑 ${t("owner.setUp")}` : state.machineHost ? t("owner.waitingOwner") : t("player.waitingHost")}</h2>
           <p className="text-xs text-white/60">{t("player.inLobby", { count: state.players.length })}</p>
         </div>
         {iOwn && <OwnerTools state={state} onSettings={onOwnerSettings} />}
       </div>
-      <OwnerBar state={state} onSettings={onOwnerSettings} />
+      <OwnerBar state={state} onSettings={onOwnerSettings} start={wide} />
       <LobbyHelp state={state} offset={offset} />
       {wide ? (
         <>
@@ -680,7 +720,7 @@ function Lobby({ state, offset, onOwnerSettings }: { state: ClientState; offset:
           {setupOpen && (
             <>
               {!iOwn && <ShareRoom code={state.code} className="shrink-0" />}
-              <div className={`${iOwn ? "max-h-[72dvh]" : "max-h-[38dvh]"} shrink-0 overflow-y-auto`}>
+              <div className={`shrink-0 ${iOwn ? "" : "max-h-[38dvh] overflow-y-auto"}`}>
                 <LobbySetup state={state} />
               </div>
             </>
@@ -750,17 +790,14 @@ function HoldCard({ state, me, players }: Ctx) {
           aria-label={t("player.holdToReveal")}
         >
           <CardBack className="absolute inset-0 h-full w-full" />
-          <span className="absolute inset-x-0 bottom-[14%] mx-auto w-fit rounded bg-night-950/80 px-3 py-1 text-sm font-bold text-gold">
-            {t("player.holdToReveal")}
-          </span>
         </button>
       </div>
-      <p className="shrink-0 text-sm text-white/50">{open ? t("player.releaseToHide") : t("player.holdToReveal")}</p>
+      <p className="shrink-0 font-bold text-gold">{open ? t("player.releaseToHide") : t("player.holdToReveal")}</p>
       {role && (
         <div className="w-full max-w-md shrink-0">
           <button
             type="button"
-            className="mx-auto block rounded-full border border-gold/40 px-3 py-1 text-xs font-semibold text-gold"
+            className="mx-auto block rounded-full border border-gold/40 px-4 py-1 text-xs font-semibold text-gold pointer-coarse:min-h-11"
             onClick={() => setTips((v) => !v)}
             aria-expanded={tips}
           >
@@ -781,7 +818,7 @@ function HoldCard({ state, me, players }: Ctx) {
         open &&
         createPortal(
           <div className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-black p-3">
-            <div className="role-flip-in" style={{ aspectRatio: "3 / 5", height: "min(calc(100dvh - 24px), calc((100vw - 24px) * 5 / 3))" }}>
+            <div className="role-flip-in" style={{ aspectRatio: "3 / 5", height: "min(calc(100dvh - 24px - var(--sat) - var(--sab)), calc((100vw - 24px) * 5 / 3))" }}>
               <RoleCardFull role={role.id} tier={tier} className="h-full w-full">
                 <div className="text-xs font-semibold tracking-[0.2em] text-white/70 uppercase">{t(`teams.${role.team}`)}</div>
                 <p className="mt-1 text-base leading-snug text-white">{t(`roles.${role.id}.desc`)}</p>
@@ -848,7 +885,8 @@ function RoleSheet(ctx: Ctx) {
 }
 
 // ---------------------------------------------------------------------------
-// Target grid — always fits the free height, whatever the player count.
+// Target grid — fits the free height; on a very short phone it scrolls instead
+// of squeezing the names too small to tap.
 // ---------------------------------------------------------------------------
 
 function TargetGrid({
@@ -867,15 +905,17 @@ function TargetGrid({
   disabled?: boolean;
 }) {
   const n = ids.length;
-  const cols = n <= 4 ? 2 : n <= 9 ? 3 : 4;
+  // Phones are tall and narrow: three columns for longer, so the names stay readable.
+  const threeUpTo = useWideLayout() ? 9 : 12;
+  const cols = n <= 4 ? 2 : n <= threeUpTo ? 3 : 4;
   const rows = Math.max(1, Math.ceil(n / cols));
-  const dense = n > 9;
+  const dense = n > threeUpTo;
   return (
     <div
-      className="grid min-h-0 flex-1 content-start gap-1.5"
+      className="grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto"
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-        gridTemplateRows: `repeat(${rows}, minmax(0, ${dense ? 84 : 104}px))`,
+        gridTemplateRows: `repeat(${rows}, minmax(${dense ? 64 : 72}px, ${dense ? 84 : 104}px))`,
       }}
     >
       {ids.map((id) => {
@@ -889,15 +929,15 @@ function TargetGrid({
             disabled={disabled}
             onClick={() => onPick(id)}
             className={`relative flex min-h-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border px-1 text-center transition active:scale-95 ${
-              sel ? "border-gold bg-gold/15" : "border-white/10 bg-white/5 hover:bg-white/10"
+              sel ? "border-gold bg-gold/15" : "border-white/15 bg-night-900/90 hover:bg-night-700"
             } disabled:opacity-60`}
             aria-pressed={sel}
           >
             <Avatar p={p} size={dense ? "sm" : "md"} />
-            <span className={`line-clamp-1 w-full leading-tight font-semibold ${dense ? "text-[11px]" : "text-xs"}`}>
+            <span className={`line-clamp-1 w-full leading-tight font-semibold ${dense ? "text-2xs" : "text-sm"}`}>
               <StyledName p={p} />
             </span>
-            {marks?.[id] && <span className="absolute top-0.5 right-0.5 text-[10px]">{marks[id]}</span>}
+            {marks?.[id] && <span className="absolute top-0.5 right-0.5 text-2xs">{marks[id]}</span>}
           </button>
         );
       })}
@@ -978,7 +1018,7 @@ function Decoy({ state, me, players }: Ctx) {
           {t("player.confirm")}
         </button>
       </Actions>
-      <p className="shrink-0 text-center text-[11px] text-white/40">{t("player.decoyHint")}</p>
+      <p className="shrink-0 text-center text-2xs text-white/40">{t("player.decoyHint")}</p>
     </Fill>
   );
 }
@@ -990,7 +1030,7 @@ function PackStrip({ me, players, pack }: { me: MeView; players: Map<string, Pla
   const alive = mates.filter((p) => p.alive);
   return (
     <div className="shrink-0 rounded-lg border border-blood/40 bg-blood/10 px-2 py-1.5">
-      <div className="mb-1 text-[11px] font-bold tracking-wide text-blood-light uppercase">
+      <div className="mb-1 text-2xs font-bold tracking-wide text-blood-light uppercase">
         🐺 {t("player.pack")} {!alive.length && <span className="font-normal normal-case text-white/60">· {t("player.lastWolf")}</span>}
       </div>
       {mates.length > 0 && (
@@ -1017,7 +1057,7 @@ function TurnBanner({ roleId, ask, extra }: { roleId: NonNullable<MeView["roleId
   const t = useT();
   return (
     <div className="pulse-ring flex shrink-0 items-center gap-3 rounded-lg border border-blood/50 bg-blood/10 px-3 py-2">
-      <RevealCard role={roleId} className="h-16" />
+      <RevealCard role={roleId} className="h-16 [@media(max-height:700px)]:hidden!" />
       <div className="min-w-0 flex-1 text-center">
         <div className="flex items-center justify-center gap-2 text-xs font-bold text-blood-light">
           {t("player.yourTurn")} <RoleBadge roleId={roleId} />
@@ -1208,7 +1248,7 @@ function NightTurn({ state, me, players }: Ctx) {
       <Fill>
         <TurnBanner
           roleId="arsonist"
-          extra={<p className="mt-0.5 text-[11px] text-white/70">{t("player.dousedCount", { count: a.doused.length })}</p>}
+          extra={<p className="mt-0.5 text-2xs text-white/70">{t("player.dousedCount", { count: a.doused.length })}</p>}
         />
         <TargetGrid players={players} ids={turn.targets} selected={sel} marks={marks} onPick={(id) => setSel(sel[0] === id ? [] : [id])} />
         <Actions>
@@ -1244,7 +1284,7 @@ function NightTurn({ state, me, players }: Ctx) {
         <TurnBanner
           roleId="werewolf"
           extra={
-            <p className="mt-0.5 text-[11px] text-white/70">
+            <p className="mt-0.5 text-2xs text-white/70">
               {Object.keys(pack).length > 0 && !agreed
                 ? t("player.packDisagree")
                 : state.settings.wolvesMustBite !== false
@@ -1264,7 +1304,7 @@ function NightTurn({ state, me, players }: Ctx) {
     setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : max === 1 ? [id] : [...s, id].slice(-max)));
   return (
     <Fill>
-      <TurnBanner roleId={NIGHT_STEP_ROLE[turn.step] ?? roleId} extra={max > 1 ? <p className="text-[11px] text-white/70">{t("player.pickTwo")}</p> : null} />
+      <TurnBanner roleId={NIGHT_STEP_ROLE[turn.step] ?? roleId} extra={max > 1 ? <p className="text-2xs text-white/70">{t("player.pickTwo")}</p> : null} />
       {turn.targets.length ? (
         <TargetGrid players={players} ids={turn.targets} selected={sel} onPick={toggle} />
       ) : (
@@ -1340,7 +1380,7 @@ function Dawn({ state, me, players }: Ctx) {
       ) : (
         <p className="text-xl text-emerald-300">{t("player.peacefulNight")}</p>
       )}
-      <p className="text-sm text-white/40">{t("player.lookUp")}</p>
+      {!state.settings.noScreen && <p className="text-sm text-white/40">{t("player.lookUp")}</p>}
     </Fill>
   );
 }
@@ -1451,7 +1491,7 @@ function Nominees({ state, players, compact = false }: { state: ClientState; pla
       {state.nominees.map((id) => {
         const p = players.get(id);
         return p ? (
-          <div key={id} className="flex flex-col items-center gap-1">
+          <div key={id} className={`flex items-center ${compact ? "gap-2" : "flex-col gap-1"}`}>
             <ProfileLink playerId={p.id}>
               <Avatar p={p} size={compact ? "md" : "lg"} />
             </ProfileLink>
@@ -1491,7 +1531,7 @@ function Verdict({ state, me, players }: Ctx) {
           <p className="text-xl font-bold">{me.myVote === "execute" ? t("player.votedExecute") : t("player.votedSpare")}</p>
         </div>
       ) : me.canVote ? (
-        <div className={`grid min-h-0 grid-cols-2 gap-3 ${chat ? "shrink-0" : "flex-1"}`} style={{ maxHeight: chat ? 120 : 220, height: chat ? 120 : undefined }}>
+        <div className={`grid min-h-0 grid-cols-2 gap-3 ${chat ? "shrink-0" : "flex-1"}`} style={{ maxHeight: chat ? 100 : 220, height: chat ? 100 : undefined }}>
           <button data-sfx="vote" className="btn h-full flex-col bg-blood text-2xl font-black text-white" onClick={() => act({ type: "vote", choice: "execute" })}>
             <span className="text-4xl">🪢</span>
             {t("player.execute")}
@@ -1509,7 +1549,7 @@ function Verdict({ state, me, players }: Ctx) {
         !chat && <div className="flex-1" />
       )}
       <VoteProgress state={state} />
-      {chat && <SocialPanel state={state} viewer={me.id} className="min-h-[50dvh] flex-1" />}
+      {chat && <SocialPanel state={state} viewer={me.id} className="min-h-[min(50dvh,20rem)] flex-1" />}
     </Fill>
   );
 }

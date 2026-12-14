@@ -290,7 +290,7 @@ export function ProfileEditor({
             render={(f) => (
               <span className="flex flex-col items-center">
                 <StyledName p={{ name: "Ma Sói", style: { ...value.style, font: f, effect: "none" } }} className="text-lg" />
-                <span className="text-[10px] text-white/50">{t(`profile.font.${f}`)}</span>
+                <span className="text-2xs text-white/50">{t(`profile.font.${f}`)}</span>
               </span>
             )}
           />
@@ -302,7 +302,7 @@ export function ProfileEditor({
             render={(e) => (
               <span className="flex flex-col items-center">
                 <StyledName p={{ name: "Ma Sói", style: { ...value.style, effect: e } }} className="text-lg font-bold" />
-                <span className="text-[10px] text-white/50">{t(`profile.effect.${e}`)}</span>
+                <span className="text-2xs text-white/50">{t(`profile.effect.${e}`)}</span>
               </span>
             )}
           />
@@ -328,7 +328,7 @@ export function ProfileEditor({
                 <ChatBubble color={1} deco={c}>
                   {t("profile.chatSample")}
                 </ChatBubble>
-                <span className="text-[10px] text-white/50">{t(`profile.chat.${c}`)}</span>
+                <span className="text-2xs text-white/50">{t(`profile.chat.${c}`)}</span>
               </span>
             )}
           />

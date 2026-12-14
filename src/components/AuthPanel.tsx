@@ -66,7 +66,7 @@ function QuickAccountForm() {
           onChange={(e) => setUsername(e.target.value)}
           placeholder={t("auth.usernamePlaceholder")}
         />
-        {kind === "register" && <span className="text-[11px] text-white/50">{t("auth.usernameHint")}</span>}
+        {kind === "register" && <span className="text-2xs text-white/50">{t("auth.usernameHint")}</span>}
       </label>
       <label className="flex flex-col gap-1">
         <span className="ui-label">{t("auth.password")}</span>

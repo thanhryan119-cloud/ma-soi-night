@@ -56,7 +56,7 @@ async function copy(text: string): Promise<boolean> {
   }
 }
 
-/** `toolbar`: two small buttons for the owner's lobby toolbar, the hint moves into the tooltip. */
+/** `toolbar`: two small buttons for the owner's lobby toolbar, the hint moves into the tooltip (phones: only Share, whose sheet can copy too). */
 export function ShareRoom({ code, className = "", toolbar = false }: { code: string; className?: string; toolbar?: boolean }) {
   const t = useT();
   const url = useInviteUrl(code);
@@ -86,7 +86,7 @@ export function ShareRoom({ code, className = "", toolbar = false }: { code: str
           {/* Phones keep the header short: icon only. */}
           📤<span className="max-sm:sr-only">{t("share.button")}</span>
         </button>
-        <button type="button" className="btn-ghost btn-sm shrink-0" disabled={!url} onClick={onCopy} title={t("share.copy")}>
+        <button type="button" className="btn-ghost btn-sm shrink-0 max-sm:hidden" disabled={!url} onClick={onCopy} title={t("share.copy")}>
           📋<span className="sr-only">{t("share.copy")}</span>
         </button>
       </div>

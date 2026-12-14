@@ -28,7 +28,7 @@ export function GhostBets({ state }: { state: ClientState }) {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={`rounded-lg border py-2 text-sm font-bold ${tab === k ? "border-violet-300 bg-violet-500/25" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
+            className={`rounded-lg border py-2 pointer-coarse:min-h-11 text-sm font-bold ${tab === k ? "border-violet-300 bg-violet-500/25" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
           >
             {k === "events" ? `🔮 ${t("bet.tabEvents")}` : `🎲 ${t("bet.tabRoles")}`}
           </button>
@@ -90,7 +90,7 @@ function BettingPanel({ state }: { state: ClientState }) {
                     type="button"
                     aria-pressed={target === id}
                     onClick={() => setTarget(id)}
-                    className={`flex min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-sm font-semibold ${pickCls(target === id)}`}
+                    className={`flex min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5 pointer-coarse:min-h-11 text-left text-sm font-semibold ${pickCls(target === id)}`}
                   >
                     <Avatar p={p} size="sm" />
                     <span className="truncate">
@@ -110,7 +110,7 @@ function BettingPanel({ state }: { state: ClientState }) {
                   type="button"
                   aria-pressed={role === r}
                   onClick={() => setRole(r)}
-                  className={`flex items-center gap-2 rounded-lg border px-2 py-2 text-left text-sm font-semibold ${pickCls(role === r)}`}
+                  className={`flex items-center gap-2 rounded-lg border px-2 py-2 pointer-coarse:min-h-11 text-left text-sm font-semibold ${pickCls(role === r)}`}
                 >
                   <span aria-hidden>{ROLES[r].emoji}</span>
                   <span className="flex-1 truncate">{t(`roles.${r}.name`)}</span>

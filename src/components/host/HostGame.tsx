@@ -302,7 +302,7 @@ function PlayerRow({
           <div className="mt-0.5 flex flex-wrap gap-1">
             {p.roleId && !hideRoles ? <RoleBadge roleId={p.roleId} /> : <span className="chip">•••</span>}
             {effects.map((e) => (
-              <span key={e} className="chip border-gold/30 text-[10px] text-gold">
+              <span key={e} className="chip border-gold/30 text-2xs text-gold">
                 {t(`effects.${e}`)}
               </span>
             ))}
@@ -781,7 +781,7 @@ function LogList({ state, hideRoles = false }: { state: ClientState; hideRoles?:
     <ol ref={ref} className="space-y-1 text-sm">
       {log.map((e, i) => (
         <li key={i} className={`flex gap-2 ${e.public ? "text-white" : "text-white/60"}`}>
-          <span className="shrink-0 font-mono text-[10px] text-white/30">
+          <span className="shrink-0 font-mono text-2xs text-white/30">
             {new Date(e.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </span>
           <span>{formatLog(t, e)}</span>

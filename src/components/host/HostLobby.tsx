@@ -82,11 +82,11 @@ function JoinCard({ state }: { state: ClientState }) {
     <section className="card flex flex-col items-center gap-4 text-center">
       <h2 className="text-lg font-bold text-white/80">{t("host.scanToJoin")}</h2>
       <div className="rounded-lg bg-white p-4">
-        {url ? <QRCodeSVG value={url} size={260} level="M" marginSize={0} /> : <div className="h-[260px] w-[260px]" />}
+        {url ? <QRCodeSVG value={url} size={260} level="M" marginSize={0} className="h-auto w-[min(260px,60vw)]" /> : <div className="h-[260px] w-[260px]" />}
       </div>
       <div>
         <div className="ui-label">{t("host.roomCode")}</div>
-        <div className="font-mono text-6xl font-black tracking-[0.25em] text-gold">{state.code}</div>
+        <div className="pl-[0.2em] font-mono text-5xl font-black tracking-[0.2em] text-gold sm:text-6xl sm:tracking-[0.25em]">{state.code}</div>
       </div>
       <div className="w-full text-sm text-white/60">
         {t("host.orGoTo")} <span className="font-mono break-all text-white">{url}</span>
@@ -143,13 +143,13 @@ function PlayersCard({ state, hideRoles = false }: { state: ClientState; hideRol
             <ProfileLink playerId={p.id} className="shrink-0">
               <Avatar p={p} size="sm" />
             </ProfileLink>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 max-sm:basis-[70%]">
               <div className="truncate font-semibold">
                 <ProfileLink playerId={p.id} className="max-w-full">
                   <StyledName p={p} className="truncate" />
                 </ProfileLink>
               </div>
-              <div className="flex flex-wrap gap-1 text-[11px] text-white/50">
+              <div className="flex flex-wrap gap-1 text-2xs text-white/50">
                 <span className="chip py-0">{p.locale.toUpperCase()}</span>
                 {p.isBot && <span className="chip py-0">🤖 {t("common.bot")}</span>}
                 {!p.connected && !p.isBot && <span className="chip py-0 text-blood-light">{t("common.offline")}</span>}
@@ -160,7 +160,7 @@ function PlayersCard({ state, hideRoles = false }: { state: ClientState; hideRol
               <span className="chip">{p.assignedRole ? "🂠 •••" : t("host.unassigned")}</span>
             ) : (
             <select
-              className="ui-select max-w-[9.5rem]"
+              className="ui-select max-w-[9.5rem] max-sm:max-w-none max-sm:flex-1"
               value={p.assignedRole ?? ""}
               onChange={(e) =>
                 act({ type: "assignManual", playerId: p.id, roleId: (e.target.value || null) as RoleId | null })
@@ -227,12 +227,12 @@ export function RoleConfig({ state }: { state: ClientState }) {
       <span className="min-w-0 flex-1">
         <RoleBadge roleId={r} />
       </span>
-      <button className="btn-ghost btn-sm w-8" onClick={() => set(r, counts[r] - 1)} disabled={counts[r] <= 0} aria-label="-">
+      <button className="btn-ghost btn-sm w-8 pointer-coarse:w-11" onClick={() => set(r, counts[r] - 1)} disabled={counts[r] <= 0} aria-label="-">
         −
       </button>
       <span className="w-6 text-center font-mono text-lg font-bold">{counts[r]}</span>
       <button
-        className="btn-ghost btn-sm w-8"
+        className="btn-ghost btn-sm w-8 pointer-coarse:w-11"
         onClick={() => set(r, counts[r] + 1)}
         disabled={ROLES[r].max !== undefined && counts[r] >= ROLES[r].max!}
         aria-label="+"
@@ -352,17 +352,17 @@ export function OwnerRoleSetup({ state }: { state: ClientState }) {
   const inTab = (k: RoleTab) => tabRoles(k).reduce((sum, r) => sum + counts[r], 0);
 
   const tile = (r: RoleId) => (
-    <li key={r} className="flex items-center gap-1 rounded-lg bg-white/5 py-1 pr-1 pl-2" title={`${t(`roles.${r}.name`)}. ${t(`roles.${r}.desc`)}`}>
+    <li key={r} className="flex flex-wrap items-center gap-1 rounded-lg bg-white/5 py-1 pr-1 pl-2" title={`${t(`roles.${r}.name`)}. ${t(`roles.${r}.desc`)}`}>
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: ROLES[r].color }} aria-hidden />
-      <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+      <span className="min-w-0 flex-1 truncate text-xs font-semibold pointer-coarse:basis-[75%]">
         {ROLES[r].emoji} {t(`roles.${r}.name`)}
       </span>
-      <button className="btn-ghost btn-sm h-7 min-h-7 w-7 px-0" onClick={() => set(r, counts[r] - 1)} disabled={counts[r] <= 0} aria-label="-">
+      <button className="btn-ghost btn-sm h-7 min-h-7 w-7 px-0 pointer-coarse:h-11 pointer-coarse:flex-1 pointer-coarse:text-lg" onClick={() => set(r, counts[r] - 1)} disabled={counts[r] <= 0} aria-label="-">
         −
       </button>
       <span className={`w-5 text-center font-mono font-bold ${counts[r] ? "text-moon" : "text-white/35"}`}>{counts[r]}</span>
       <button
-        className="btn-ghost btn-sm h-7 min-h-7 w-7 px-0"
+        className="btn-ghost btn-sm h-7 min-h-7 w-7 px-0 pointer-coarse:h-11 pointer-coarse:flex-1 pointer-coarse:text-lg"
         onClick={() => set(r, counts[r] + 1)}
         disabled={ROLES[r].max !== undefined && counts[r] >= ROLES[r].max!}
         aria-label="+"
@@ -376,8 +376,8 @@ export function OwnerRoleSetup({ state }: { state: ClientState }) {
     <div className="flex flex-col gap-2 md:h-full md:flex-row">
       <div className="flex min-w-0 flex-col gap-2 md:flex-1">
         {n > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-white/60">{t("presets.title", { count: n })}</span>
+          <div className="flex flex-wrap items-center gap-1.5 max-sm:-mx-3 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-3">
+            <span className="text-xs font-bold text-white/60 max-sm:hidden">{t("presets.title", { count: n })}</span>
             {PRESET_IDS.map((id) => {
               const map = presetRoles(id, n, ROLE_IDS).counts;
               const active = same(map);
@@ -385,7 +385,7 @@ export function OwnerRoleSetup({ state }: { state: ClientState }) {
                 <button
                   key={id}
                   type="button"
-                  className={`btn-sm min-h-7 px-2 py-0.5 text-xs ${active ? "btn-gold" : "btn-ghost"}`}
+                  className={`btn-sm min-h-7 shrink-0 px-2 py-0.5 text-xs pointer-coarse:min-h-10 whitespace-nowrap ${active ? "btn-gold" : "btn-ghost"}`}
                   aria-pressed={active}
                   title={t(`presets.${id}.desc`)}
                   onClick={() => !active && setCounts(map)}
@@ -396,7 +396,7 @@ export function OwnerRoleSetup({ state }: { state: ClientState }) {
             })}
             <button
               type="button"
-              className="btn-ghost btn-sm min-h-7 px-2 py-0.5 text-xs"
+              className="btn-ghost btn-sm min-h-7 shrink-0 px-2 py-0.5 text-xs pointer-coarse:min-h-10"
               title={t("presets.random")}
               onClick={() => setCounts(suggestRoles(n, ROLE_IDS, Math.random))}
             >
@@ -411,7 +411,7 @@ export function OwnerRoleSetup({ state }: { state: ClientState }) {
               type="button"
               role="tab"
               aria-selected={tab === k}
-              className={`-mb-px border-b-2 px-2.5 py-1 text-sm font-bold ${tab === k ? "border-gold text-gold" : "border-transparent text-white/60 hover:text-white"}`}
+              className={`-mb-px border-b-2 px-2.5 py-1 text-sm pointer-coarse:min-h-11 font-bold ${tab === k ? "border-gold text-gold" : "border-transparent text-white/60 hover:text-white"}`}
               onClick={() => setTab(k)}
             >
               {t(`lobbySetup.tab.${k}`)}
@@ -423,7 +423,8 @@ export function OwnerRoleSetup({ state }: { state: ClientState }) {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-1.5">{tabRoles(tab).map(tile)}</ul>
       </div>
       <div className="flex flex-col gap-2 md:min-h-0 md:w-56 md:shrink-0 md:overflow-y-auto">
-        <RoleSummary counts={counts} n={n} />
+        {/* Phones: the counters above already show every role. */}
+        <RoleSummary counts={counts} n={n} className="max-sm:hidden" />
         <BalanceAlert state={state} owner />
       </div>
     </div>
@@ -582,7 +583,7 @@ function BalanceAlert({ state, owner }: { state: ClientState; owner: boolean }) 
     <div role="alert" className={`flex flex-col gap-2 rounded-xl border p-3 text-sm ${LEVEL_STYLE[b.level]}`}>
       <div className="flex flex-wrap items-center gap-2 font-bold">
         <span>{b.leans === "wolves" ? "🐺" : "🏘️"} ⚠️ {t(`host.balance.${b.leans}`)}</span>
-        <span className="chip py-0 text-[11px]">{t(`host.balance.level${b.level}`)}</span>
+        <span className="chip py-0 text-2xs">{t(`host.balance.level${b.level}`)}</span>
       </div>
       {byHand && <p className="text-xs opacity-80">{t("host.balance.fromAssignment")}</p>}
       <div>

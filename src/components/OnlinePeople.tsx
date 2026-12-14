@@ -49,13 +49,13 @@ export function OnlinePeople({ chat, className = "" }: { chat: Chat; className?:
         setTab(id);
         setPicked(true);
       }}
-      className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-sm font-bold transition ${
+      className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-sm font-bold whitespace-nowrap transition max-sm:px-1.5 ${
         tab === id ? "bg-gold text-night-950" : "text-white/70 hover:bg-white/5 hover:text-white"
       }`}
     >
       {label}
       <span className={`rounded-full px-1.5 text-xs tabular-nums ${tab === id ? "bg-night-950/20" : "bg-white/10"}`}>{count}</span>
-      {alert > 0 && <span className="rounded-full bg-blood px-1.5 text-[10px] leading-4 font-bold text-white">{alert}</span>}
+      {alert > 0 && <span className="rounded-full bg-blood px-1.5 text-2xs leading-4 font-bold text-white">{alert}</span>}
     </button>
   );
 
@@ -78,12 +78,12 @@ export function OnlinePeople({ chat, className = "" }: { chat: Chat; className?:
         <span className="flex min-w-0 flex-1 flex-col items-start">
           <ProfileLink userId={u.id} className="max-w-full">
             <StyledName p={look} className="truncate text-sm font-bold" />
-            {u.id === me?.id && <span className="ml-1 shrink-0 text-[10px] text-white/40">({t("globalChat.you")})</span>}
+            {u.id === me?.id && <span className="ml-1 shrink-0 text-2xs text-white/40">({t("globalChat.you")})</span>}
           </ProfileLink>
           {u.online === true ? (
             <WhereChip where={u.where} />
           ) : u.online === false ? (
-            <span className="text-[11px] text-white/40">{t("people.offline")}</span>
+            <span className="text-2xs text-white/40">{t("people.offline")}</span>
           ) : null}
         </span>
         {action}
@@ -96,7 +96,7 @@ export function OnlinePeople({ chat, className = "" }: { chat: Chat; className?:
     if (!me || u.id === me.id) return null;
     const rel = chat.relation(u.id);
     if (rel === "friend") return <span className="shrink-0 text-xs text-emerald-300" title={t("friends.isFriend")}>🤝</span>;
-    if (rel === "sent") return <span className="shrink-0 text-[11px] text-white/40">{t("friends.outgoing")}</span>;
+    if (rel === "sent") return <span className="shrink-0 text-2xs text-white/40">{t("friends.outgoing")}</span>;
     if (rel === "received")
       return (
         <button type="button" className="btn-primary btn-sm shrink-0 text-xs" onClick={() => chat.answerFriend(u, true)}>
@@ -111,7 +111,7 @@ export function OnlinePeople({ chat, className = "" }: { chat: Chat; className?:
   };
 
   return (
-    <section className={`card flex flex-col gap-3 p-5 ${className}`}>
+    <section className={`card flex flex-col gap-3 p-4 sm:p-5 ${className}`}>
       <div className="flex items-center gap-2">
         <span className="live-dot" aria-hidden />
         <h2 className="text-xl font-bold">{t("people.title")}</h2>
@@ -120,7 +120,7 @@ export function OnlinePeople({ chat, className = "" }: { chat: Chat; className?:
         {tabBtn("online", `🟢 ${t("people.tabOnline")}`, String(online.users.length + online.guests))}
         {tabBtn("friends", `🤝 ${t("people.tabFriends")}`, me ? `${friendsOnline}/${friendRows.length}` : "0", friends.incoming.length)}
       </div>
-      <div className="max-h-96 min-h-48 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
+      <div className="max-h-96 overflow-y-auto sm:min-h-48 lg:max-h-none lg:min-h-0 lg:flex-1">
         {tab === "online" ? (
           <>
             {!onlineRows.length ? (

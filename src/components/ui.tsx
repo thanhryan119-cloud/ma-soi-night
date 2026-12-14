@@ -16,7 +16,7 @@ import { AvatarArt, hasAvatarArt } from "@/components/art/Woodcut";
 
 export function LangSwitch({
   onChange,
-  className = "fixed top-3 left-3 z-50",
+  className = "fixed top-3 left-[calc(0.75rem+var(--sal))] z-50",
 }: {
   onChange?: (l: Locale) => void;
   className?: string;
@@ -38,7 +38,7 @@ export function LangSwitch({
             setLocale(l);
             onChange?.(l);
           }}
-          className={`px-3 py-2 transition ${locale === l ? "bg-gold text-night-950" : "text-white/70 hover:text-white"}`}
+          className={`px-3 py-2 transition pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${locale === l ? "bg-gold text-night-950" : "text-white/70 hover:text-white"}`}
         >
           {l.toUpperCase()}
         </button>
@@ -72,7 +72,7 @@ export function ToastHost() {
     };
   }, []);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[100] flex flex-col items-center gap-2 px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--sab))] z-[100] flex flex-col items-center gap-2 px-4">
       {items.map((m) => (
         <div
           key={m.id}

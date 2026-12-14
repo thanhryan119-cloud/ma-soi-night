@@ -10,13 +10,13 @@ import { useT } from "@/lib/i18n";
 /** "Playing · ABCD →", "Waiting in a room", "Watching", or "Online". `link`: make a public room tappable. */
 export function WhereChip({ where, link = true }: { where?: Whereabouts; link?: boolean }) {
   const t = useT();
-  if (!where) return <span className="text-[11px] text-emerald-300/80">{t("presence.idle")}</span>;
+  if (!where) return <span className="text-2xs text-emerald-300/80">{t("presence.idle")}</span>;
   const text = t(`presence.${where.status}`);
-  if (!where.code || !link) return <span className="text-[11px] text-white/50">{where.code ? `${text} · ${where.code}` : text}</span>;
+  if (!where.code || !link) return <span className="text-2xs text-white/50">{where.code ? `${text} · ${where.code}` : text}</span>;
   // Join while it waits, watch while it plays.
   const href = where.status === "waiting" ? `/join/${where.code}` : `/watch/${where.code}`;
   return (
-    <Link href={href} className="text-[11px] font-semibold text-gold underline-offset-2 hover:underline">
+    <Link href={href} className="text-2xs font-semibold text-gold underline-offset-2 hover:underline">
       {text} · {where.code} →
     </Link>
   );

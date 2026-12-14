@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConnectionDot, LangSwitch, Spinner, toast } from "@/components/ui";
 import { Ambient } from "@/lib/ambient";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { SfxToggle } from "@/components/Sfx";
 import { useLocale, useT } from "@/lib/i18n";
 import { hasVoiceFor, speak, stopSpeaking, useTtsSupported, whenVoicesReady } from "@/lib/tts";
@@ -155,58 +156,68 @@ export default function HostApp({ code }: { code: string }) {
       </main>
     );
 
+  const lobby = !state || state.phase.kind === "lobby";
+  // In a row on a wide screen, behind the ☰ button on a phone.
+  const controls = (
+    <>
+      <a className="btn-ghost btn-sm" href={`/screen/${code}`} target="_blank" rel="noreferrer">
+        📽️ {t("host.openScreen")}
+      </a>
+      {state && (
+        <button className="btn-ghost btn-sm" onClick={toggleHide} aria-pressed={hideRoles}>
+          {hideRoles ? `🙈 ${t("host.showRoles")}` : `👁️ ${t("host.hideRoles")}`}
+        </button>
+      )}
+      {canSpeakTts && (
+        <button
+          className={`btn-sm btn ${voiceOver ? "bg-gold text-night-950" : "btn-ghost"}`}
+          onClick={toggleVoiceOver}
+          aria-pressed={voiceOver}
+          title={t("host.voiceOverAuto")}
+        >
+          🗣️ {t("host.voiceOver")}
+        </button>
+      )}
+      <label className="flex items-center gap-1 text-xs text-white/70" title={t("host.voiceSpeed")}>
+        ⏩
+        <select
+          className="ui-select w-auto py-1 text-xs"
+          value={voiceRate}
+          onChange={(e) => {
+            const r = Number(e.target.value);
+            storage.set("msn:voiceRate", r);
+            setVoiceRate(r);
+          }}
+          aria-label={t("host.voiceSpeed")}
+        >
+          {[1, 1.25, 1.5, 1.75, 2].map((r) => (
+            <option key={r} value={r}>
+              {r}×
+            </option>
+          ))}
+        </select>
+      </label>
+      <SfxToggle className="btn-ghost btn-sm" withLabel />
+      <button className={`btn-sm btn ${sound ? "bg-gold text-night-950" : "btn-ghost"}`} onClick={toggleSound} aria-pressed={sound}>
+        {sound ? "🔊" : "🔈"} {t("host.sound")}
+      </button>
+    </>
+  );
+
   return (
     <div className="min-h-dvh xl:flex xl:h-dvh xl:flex-col xl:overflow-hidden">
-      <header className="sticky top-0 z-40 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-night-950/90 px-4 py-2 backdrop-blur">
-        {(!state || state.phase.kind === "lobby") && <LangSwitch className="relative" />}
-        <Link href="/" className="font-display text-xl font-black text-moon">
+      <header className="sticky top-0 z-40 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-night-950/90 px-4 py-2 max-sm:flex-nowrap max-sm:gap-x-2 max-sm:px-3 backdrop-blur">
+        {lobby && <LangSwitch className="hidden sm:flex" />}
+        <Link href="/" className="font-display text-xl font-black text-moon max-sm:min-w-0 max-sm:truncate max-sm:text-lg">
           {t("app.name")}
         </Link>
         <span className="rounded-lg bg-white/10 px-3 py-1 font-mono text-lg font-bold tracking-widest text-gold">{code}</span>
         <ConnectionDot connected={connected} />
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <a className="btn-ghost btn-sm" href={`/screen/${code}`} target="_blank" rel="noreferrer">
-            📽️ {t("host.openScreen")}
-          </a>
-          {state && (
-            <button className="btn-ghost btn-sm" onClick={toggleHide} aria-pressed={hideRoles}>
-              {hideRoles ? `🙈 ${t("host.showRoles")}` : `👁️ ${t("host.hideRoles")}`}
-            </button>
-          )}
-          {canSpeakTts && (
-            <button
-              className={`btn-sm btn ${voiceOver ? "bg-gold text-night-950" : "btn-ghost"}`}
-              onClick={toggleVoiceOver}
-              aria-pressed={voiceOver}
-              title={t("host.voiceOverAuto")}
-            >
-              🗣️ {t("host.voiceOver")}
-            </button>
-          )}
-          <label className="flex items-center gap-1 text-xs text-white/70" title={t("host.voiceSpeed")}>
-            ⏩
-            <select
-              className="ui-select w-auto py-1 text-xs"
-              value={voiceRate}
-              onChange={(e) => {
-                const r = Number(e.target.value);
-                storage.set("msn:voiceRate", r);
-                setVoiceRate(r);
-              }}
-              aria-label={t("host.voiceSpeed")}
-            >
-              {[1, 1.25, 1.5, 1.75, 2].map((r) => (
-                <option key={r} value={r}>
-                  {r}×
-                </option>
-              ))}
-            </select>
-          </label>
-          <SfxToggle className="btn-ghost btn-sm" withLabel />
-          <button className={`btn-sm btn ${sound ? "bg-gold text-night-950" : "btn-ghost"}`} onClick={toggleSound} aria-pressed={sound}>
-            {sound ? "🔊" : "🔈"} {t("host.sound")}
-          </button>
-        </div>
+        <div className="ml-auto hidden flex-wrap items-center gap-2 sm:flex">{controls}</div>
+        <HeaderMenu className="ml-auto sm:hidden">
+          {lobby && <LangSwitch className="" />}
+          {controls}
+        </HeaderMenu>
       </header>
       <div className="xl:min-h-0 xl:flex-1">
       {!state || state.viewer !== "host" ? (
