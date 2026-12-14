@@ -23,7 +23,7 @@ describe("engine flow", () => {
     const [w1, w2, seer, guard, witch, v1] = ids;
     expect(next(room).ok).toBe(true); // roleReveal -> night 1
     expect(room.phase.kind).toBe("night");
-    expect(room.phase.steps).toEqual(["bodyguard", "werewolf", "witch", "seer"]);
+    expect(room.phase.steps).toEqual(["bodyguard", "werewolf", "witch", "witchPoison", "seer"]);
 
     // bodyguard step
     expect(playerAction(room, w1, { type: "night", targets: [v1] }).error).toBe("err.notYourTurn");
@@ -43,10 +43,12 @@ describe("engine flow", () => {
     next(room);
     expect(room.game!.nightState.wolfTarget).toBe(seer);
 
-    // witch sees the victim, passes
+    // witch sees the victim and saves nobody, then kills nobody
     const witchView = buildView(room, "player", witch);
     expect(witchView.me?.turn?.witch?.victimId).toBe(seer);
-    expect(playerAction(room, witch, { type: "night", save: false, poisonId: null }).ok).toBe(true);
+    expect(playerAction(room, witch, { type: "night", save: false }).ok).toBe(true);
+    next(room);
+    expect(playerAction(room, witch, { type: "night", poisonId: null }).ok).toBe(true);
     next(room);
 
     // seer inspects a wolf
@@ -211,12 +213,47 @@ describe("secrecy", () => {
     }
   });
 
-  it("dead players see all roles when the setting is on", () => {
+  it("dead players never see the others' roles", () => {
     const { room, ids } = setupRoom(["werewolf", "villager", "villager", "villager"]);
     hostAction(room, { type: "override", action: { kind: "kill", playerId: ids[1] } });
-    expect(buildView(room, "player", ids[1]).players.every((p) => p.roleId)).toBe(true);
-    hostAction(room, { type: "updateSettings", settings: { deadSeeRoles: false } });
     expect(buildView(room, "player", ids[1]).players.filter((p) => p.roleId)).toHaveLength(1);
+  });
+});
+
+describe("the witch's two questions", () => {
+  function atWitch() {
+    const { room, ids } = setupRoom(["werewolf", "witch", "villager", "villager", "villager", "villager"]);
+    for (const p of room.players) p.connected = true;
+    next(room);
+    playerAction(room, ids[0], { type: "night", targets: [ids[2]] });
+    next(room);
+    expect(room.phase.steps[room.phase.stepIndex]).toBe("witch");
+    return { room, ids };
+  }
+
+  it("asks to save first, and only then to kill", () => {
+    const { room, ids } = atWitch();
+    expect(next(room).error).toBe("err.roleNotDone");
+    // The poison can't be used at the first question.
+    playerAction(room, ids[1], { type: "night", save: true, poisonId: ids[3] });
+    expect(room.game!.nightState.witchPoisonId).toBeNull();
+    next(room);
+    expect(room.phase.steps[room.phase.stepIndex]).toBe("witchPoison");
+    expect(next(room).error).toBe("err.roleNotDone");
+    expect(playerAction(room, ids[1], { type: "night", poisonId: ids[3] }).ok).toBe(true);
+    next(room);
+    expect(room.game!.lastDeaths).toEqual([{ playerId: ids[3], cause: "poison" }]);
+    expect(room.game!.potions).toEqual({ heal: false, poison: false });
+  });
+
+  it("respects one potion per night", () => {
+    const { room, ids } = atWitch();
+    hostAction(room, { type: "updateSettings", settings: { witchBothSameNight: false } });
+    playerAction(room, ids[1], { type: "night", save: true });
+    next(room);
+    expect(buildView(room, "player", ids[1]).me!.turn!.witch!.canPoison).toBe(false);
+    expect(playerAction(room, ids[1], { type: "night", poisonId: ids[3] }).error).toBe("err.onePotionPerNight");
+    expect(playerAction(room, ids[1], { type: "night", poisonId: null }).ok).toBe(true);
   });
 });
 

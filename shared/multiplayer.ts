@@ -86,17 +86,13 @@ export function setOwner(room: Room, playerId: string) {
 }
 
 // ---------------------------------------------------------------------------
-// The room's leader away from the lobby, and the lobby starting by itself
+// The room's leader away from the lobby
 // ---------------------------------------------------------------------------
 
 /** The owner (or human host) has not touched the page for this long: others may take the room over. */
 export const LEADER_IDLE_MS = 90_000;
 /** After this long the room passes to the next person by itself. */
 export const LEADER_TAKEOVER_MS = 3 * 60_000;
-/** Enough people are here: the game starts by itself after this countdown. */
-export const AUTO_START_MS = 45_000;
-/** Someone new joins during the countdown: they get at least this long to look around. */
-export const AUTO_START_MIN_LEFT_MS = 15_000;
 
 /** People (not bots) online in the room. */
 export const onlineHumans = (room: Room) => room.players.filter((p) => !p.isBot && p.connected);
@@ -132,56 +128,6 @@ export function claimError(room: Room, playerId: string, now = Date.now()): stri
 }
 
 /**
- * Machine-host lobbies start by themselves once MIN_PLAYERS people are online:
- * a countdown everyone sees, more time when someone new joins, and the owner
- * may stop it (until someone new comes). Updates the room and tells the
- * caller what to do: "start" the game now, "changed" (send the new state), or null.
- */
-export function stepAutoStart(room: Room, now = Date.now()): "start" | "changed" | null {
-  const count = onlineHumans(room).length;
-  const hold = room.autoStartHold ?? null;
-  if (hold !== null && count > hold) room.autoStartHold = null;
-  const eligible = !!room.machineHost && room.phase.kind === "lobby" && count >= MIN_PLAYERS && room.autoStartHold == null;
-  if (!eligible) {
-    // Fewer people than the hold: the next one to come starts the countdown again.
-    if (hold !== null && count < hold) room.autoStartHold = count;
-    if (room.autoStartAt == null) return null;
-    room.autoStartAt = null;
-    return "changed";
-  }
-  if (room.autoStartAt == null) {
-    room.autoStartAt = now + AUTO_START_MS;
-    room.autoStartCount = count;
-    return "changed";
-  }
-  if (now >= room.autoStartAt) return "start";
-  if (count > (room.autoStartCount ?? 0)) {
-    room.autoStartCount = count;
-    if (room.autoStartAt - now < AUTO_START_MIN_LEFT_MS) {
-      room.autoStartAt = now + AUTO_START_MIN_LEFT_MS;
-      return "changed";
-    }
-  }
-  room.autoStartCount = count;
-  return null;
-}
-
-/** The countdown ran out: the owner's roles when they fit, else bots and the basic roles (as "play now"). */
-export function autoStart(room: Room): ActionResult {
-  room.autoStartAt = null;
-  room.autoStartHold = null;
-  const n = room.players.length;
-  if (n >= MIN_PLAYERS && totalRoles(room.settings.roleCounts) === n) {
-    const dealt = assignRandom(room);
-    if (dealt.ok) {
-      const res = hostAction(room, { type: "start" });
-      if (res.ok) return res;
-    }
-  }
-  return hostAction(room, { type: "playNow" });
-}
-
-/**
  * What the room owner may do. Everything that would show roles (manual
  * assignment, the host's overrides, acting for others) stays with the machine.
  */
@@ -206,11 +152,6 @@ export function ownerAction(room: Room, ownerId: string, action: OwnerAction): A
       setOwner(room, next.id);
       return { ok: true };
     }
-    case "holdAutoStart":
-      if (room.phase.kind !== "lobby") return { ok: false, error: "err.wrongPhase" };
-      room.autoStartAt = null;
-      room.autoStartHold = onlineHumans(room).length;
-      return { ok: true };
     case "kick":
       if (action.playerId === ownerId) return { ok: false, error: "err.invalidTarget" };
       return hostAction(room, action);

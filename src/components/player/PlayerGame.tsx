@@ -11,12 +11,13 @@ import type { ClientState, MeView, PlayerView } from "@shared/views";
 import { Avatar, ConnectionDot, RoleBadge, StyledName, TimerDisplay, phaseKeyOf, toast, useErrorToast, usePhaseEnter, useWide } from "@/components/ui";
 import { CHAT_COLORS } from "@shared/cosmetics";
 import { ProfileLink } from "../Profile";
+import { BetResults, GhostBets } from "@/components/Betting";
 import { RolesGrid, Timeline, WinnerBanner } from "@/components/GameOver";
 import { VoteBreakdown, nominationOutcomeLine } from "@/components/VoteBreakdown";
 import { scriptLines } from "@/components/host/common";
 import { SocialPanel } from "@/components/SocialPanel";
 import { RolesInPlay } from "@/components/RolesInPlay";
-import { ProphecyEnd, ProphecyPanel, prophecyPending } from "@/components/Prophecy";
+import { ProphecyEnd, prophecyPending } from "@/components/Prophecy";
 import { SfxToggle } from "@/components/Sfx";
 import { play } from "@/lib/sfx";
 import { useSocial } from "@/lib/social";
@@ -69,7 +70,7 @@ export function PlayerGame({ state, offset, connected }: Props) {
   const players = byId(state);
   const self = players.get(me.id)!;
   const kind = state.phase.kind;
-  const [sheet, setSheet] = useState<null | "role" | "roles" | "timeline" | "owner" | "prophecy">(null);
+  const [sheet, setSheet] = useState<null | "role" | "timeline" | "owner" | "prophecy">(null);
   const mainRef = usePhaseEnter<HTMLElement>(phaseKeyOf(state.phase));
   const wide = useWide();
 
@@ -104,7 +105,6 @@ export function PlayerGame({ state, offset, connected }: Props) {
     };
   }, [standIn]);
 
-  const canSeeRoles = !me.alive && kind !== "gameOver" && state.players.some((p) => p.id !== me.id && p.roleId);
   const showRoleButton = !!me.roleId && kind !== "gameOver" && kind !== "roleReveal";
 
   return (
@@ -150,11 +150,6 @@ export function PlayerGame({ state, offset, connected }: Props) {
           {state.log && (
             <button className="btn-ghost btn-sm shrink-0" onClick={() => setSheet("timeline")}>
               📜 {t("screen.timeline")}
-            </button>
-          )}
-          {canSeeRoles && (
-            <button className="btn-ghost btn-sm shrink-0" onClick={() => setSheet("roles")}>
-              {t("player.allRoles")}
             </button>
           )}
         </div>
@@ -210,12 +205,7 @@ export function PlayerGame({ state, offset, connected }: Props) {
       )}
       {sheet === "prophecy" && state.prophecy && (
         <Sheet title={`🔮 ${t("prophecy.title")}`} onClose={() => setSheet(null)}>
-          <ProphecyPanel state={state} />
-        </Sheet>
-      )}
-      {sheet === "roles" && (
-        <Sheet title={t("player.allRoles")} onClose={() => setSheet(null)}>
-          <RolesGrid state={state} compact />
+          <GhostBets state={state} />
         </Sheet>
       )}
       {sheet === "owner" && state.machineHost && state.ownerId === me.id && kind === "lobby" && (
@@ -598,6 +588,7 @@ function PhaseBody({
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto rounded-lg border border-white/10 p-2">
             <ProphecyEnd state={state} />
+            <BetResults state={state} />
             <RolesGrid state={state} compact />
           </div>
           <OwnerBar state={state} onSettings={onOwnerSettings} />
@@ -951,6 +942,13 @@ function Night(ctx: Ctx) {
   const stepKey = `${state.phase.night}-${state.phase.stepIndex}`;
   if (me.turn) return <NightTurn key={stepKey} {...ctx} />;
   if (me.decoy) return <Decoy key={stepKey} {...ctx} />;
+  // The dead have nothing to do at night: let them bet.
+  if (state.betting)
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <GhostBets state={state} />
+      </div>
+    );
   return <CloseEyes />;
 }
 
@@ -1015,7 +1013,7 @@ function PackStrip({ me, players, pack }: { me: MeView; players: Map<string, Pla
   );
 }
 
-function TurnBanner({ roleId, extra }: { roleId: NonNullable<MeView["roleId"]>; extra?: React.ReactNode }) {
+function TurnBanner({ roleId, ask, extra }: { roleId: NonNullable<MeView["roleId"]>; ask?: string; extra?: React.ReactNode }) {
   const t = useT();
   return (
     <div className="pulse-ring flex shrink-0 items-center gap-3 rounded-lg border border-blood/50 bg-blood/10 px-3 py-2">
@@ -1024,10 +1022,113 @@ function TurnBanner({ roleId, extra }: { roleId: NonNullable<MeView["roleId"]>; 
         <div className="flex items-center justify-center gap-2 text-xs font-bold text-blood-light">
           {t("player.yourTurn")} <RoleBadge roleId={roleId} />
         </div>
-        <p className="mt-1 text-base font-semibold leading-snug">{t(`roles.${roleId}.action`)}</p>
+        <p className="mt-1 text-base font-semibold leading-snug">{ask ?? t(`roles.${roleId}.action`)}</p>
         {extra}
       </div>
     </div>
+  );
+}
+
+type WitchProps = Pick<Ctx, "me" | "players">;
+
+/** The Witch's first question: here is tonight's victim, save them? */
+function WitchSave({ me, players }: WitchProps) {
+  const t = useT();
+  const act = usePlayerAction();
+  const w = me.turn!.witch!;
+  const victim = w.victimId ? players.get(w.victimId) : null;
+  const answer = (save: boolean) => act({ type: "night", save });
+  return (
+    <Fill>
+      <TurnBanner roleId="witch" ask={t(victim ? "player.witchAskSave" : "player.witchNoVictim")} />
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+        {victim ? (
+          <>
+            <Avatar p={victim} size="xl" />
+            <p className="text-lg font-bold">{t("player.witchVictim", { name: victim.name })}</p>
+            {!w.canSave && <p className="text-sm text-white/60">{w.heal ? t("err.noSelfSave") : t("err.noHealPotion")}</p>}
+          </>
+        ) : (
+          <span className="text-6xl" aria-hidden>
+            🌙
+          </span>
+        )}
+      </div>
+      <Actions>
+        {w.canSave ? (
+          <>
+            <button className="btn-ghost flex-1 py-3" onClick={() => answer(false)}>
+              {t("player.witchDontSave")}
+            </button>
+            <button className="btn flex-1 bg-emerald-500 py-3 text-night-950" onClick={() => answer(true)}>
+              💚 {t("player.heal")}
+            </button>
+          </>
+        ) : (
+          <button className="btn-primary flex-1 py-3" onClick={() => answer(false)}>
+            {t("player.continue")}
+          </button>
+        )}
+      </Actions>
+    </Fill>
+  );
+}
+
+/** The Witch's second question: kill anyone? The names only show after a yes. */
+function WitchPoison({ me, players }: WitchProps) {
+  const t = useT();
+  const act = usePlayerAction();
+  const [picking, setPicking] = useState(false);
+  const [target, setTarget] = useState<string | null>(null);
+  const w = me.turn!.witch!;
+  const answer = (poisonId: string | null) => act({ type: "night", poisonId });
+  if (picking && w.canPoison)
+    return (
+      <Fill>
+        <TurnBanner roleId="witch" ask={t("player.witchPoison")} />
+        <TargetGrid players={players} ids={me.turn!.targets} selected={target ? [target] : []} onPick={setTarget} />
+        <Actions>
+          <button
+            className="btn-ghost flex-1"
+            onClick={() => {
+              setPicking(false);
+              setTarget(null);
+            }}
+          >
+            ← {t("common.back")}
+          </button>
+          <button className="btn-primary flex-1 py-3" disabled={!target} onClick={() => answer(target)}>
+            {t("player.confirm")}
+          </button>
+        </Actions>
+      </Fill>
+    );
+  return (
+    <Fill>
+      <TurnBanner roleId="witch" ask={t("player.witchAskPoison")} />
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+        <span className="text-6xl" aria-hidden>
+          ☠️
+        </span>
+        {!w.canPoison && <p className="text-sm text-white/60">{w.poison ? t("err.onePotionPerNight") : t("err.noPoisonPotion")}</p>}
+      </div>
+      <Actions>
+        {w.canPoison ? (
+          <>
+            <button className="btn-ghost flex-1 py-3" onClick={() => answer(null)}>
+              {t("player.witchNoPoison")}
+            </button>
+            <button className="btn flex-1 bg-blood py-3 text-white" onClick={() => setPicking(true)}>
+              ☠️ {t("player.witchYesPoison")}
+            </button>
+          </>
+        ) : (
+          <button className="btn-primary flex-1 py-3" onClick={() => answer(null)}>
+            {t("player.continue")}
+          </button>
+        )}
+      </Actions>
+    </Fill>
   );
 }
 
@@ -1036,8 +1137,6 @@ function NightTurn({ state, me, players }: Ctx) {
   const act = usePlayerAction();
   const turn = me.turn!;
   const [sel, setSel] = useState<string[]>(turn.selected);
-  const [poison, setPoison] = useState<string | null>(null);
-  const [save, setSave] = useState(false);
   const roleId = me.roleId!;
 
   if (turn.done) {
@@ -1054,6 +1153,12 @@ function NightTurn({ state, me, players }: Ctx) {
             {last.roleId
               ? t("player.wolfSeerSaw", { name: players.get(last.targetId)?.name ?? "?", role: t(`roles.${last.roleId}.name`) })
               : t(last.isWolf ? "player.seerIsWolf" : "player.seerNotWolf", { name: players.get(last.targetId)?.name ?? "?" })}
+          </div>
+        )}
+        {turn.step === "witch" && (
+          <div className="rise shrink-0 rounded-lg border border-white/15 p-3 text-base font-bold">
+            {turn.witch?.saved && <p className="text-emerald-300">💚 {t("player.witchSaved")}</p>}
+            <p>{t("player.witchStayAwake")}</p>
           </div>
         )}
         {turn.step === "werewolf" && <div className="shrink-0 text-base font-bold text-emerald-300">✓ {t("player.packAgree")}</div>}
@@ -1123,62 +1228,8 @@ function NightTurn({ state, me, players }: Ctx) {
     );
   }
 
-  if (turn.kind === "witch" && turn.witch) {
-    const w = turn.witch;
-    const victim = w.victimId ? players.get(w.victimId) : null;
-    const canSave = w.heal && !!victim && (w.canSelfSave || w.victimId !== me.id);
-    return (
-      <Fill>
-        <TurnBanner roleId={roleId} />
-        <div className="flex shrink-0 items-center gap-2 rounded-lg border border-white/10 p-2">
-          {victim ? (
-            <>
-              <Avatar p={victim} size="md" />
-              <p className="min-w-0 flex-1 text-sm leading-snug">{t("player.witchVictim", { name: victim.name })}</p>
-              <button
-                className={`btn btn-sm shrink-0 ${save ? "bg-emerald-500 text-night-950" : "btn-ghost"}`}
-                disabled={!canSave}
-                onClick={() => {
-                  setSave(!save);
-                  if (!save && !w.bothAllowed) setPoison(null);
-                }}
-              >
-                💚 {w.heal ? `${save ? "✓ " : ""}${t("player.heal")}` : t("player.potionUsed")}
-              </button>
-            </>
-          ) : (
-            <p className="text-sm">{t("player.witchNoVictim")}</p>
-          )}
-        </div>
-        <p className="shrink-0 text-sm font-semibold">
-          ☠️ {t("player.witchPoison")} {!w.poison && <span className="font-normal text-white/50">{t("player.potionUsed")}</span>}
-        </p>
-        {w.poison ? (
-          <TargetGrid
-            players={players}
-            ids={turn.targets}
-            selected={poison ? [poison] : []}
-            onPick={(id) => {
-              setPoison(poison === id ? null : id);
-              if (!w.bothAllowed) setSave(false);
-            }}
-          />
-        ) : (
-          <div className="flex-1" />
-        )}
-        <Actions>
-          {w.poison && (
-            <button className="btn-ghost flex-1" onClick={() => setPoison(null)}>
-              {t("player.witchNoPoison")}
-            </button>
-          )}
-          <button className="btn-primary flex-1 py-3" onClick={() => act({ type: "night", save, poisonId: poison })}>
-            {t("player.confirm")}
-          </button>
-        </Actions>
-      </Fill>
-    );
-  }
+  if (turn.step === "witch") return <WitchSave me={me} players={players} />;
+  if (turn.step === "witchPoison") return <WitchPoison me={me} players={players} />;
 
   if (turn.step === "werewolf") {
     const pack = turn.packVotes ?? {};

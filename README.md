@@ -52,6 +52,7 @@ npm test
 ```
 
 - `tests/night.test.ts` — xử lý kết quả đêm (bảo vệ, cứu, độc, cặp đôi, thợ săn) và đồng thuận của Sói.
+- `tests/betting.test.ts` — người chết cược vai: không lộ vai, giới hạn xu, tính điểm khi hết ván.
 - `tests/votes.test.ts` — đếm phiếu lên dàn (top 1 / top N / ngưỡng, các luật hòa phiếu), vote sống/chết (đa số tương đối / tuyệt đối), điều kiện thắng.
 - `tests/engine.test.ts` — luồng game, chống vote hai lần, kiểm tra đúng pha/đúng vai, **bảo mật vai** (view của người chơi không chứa vai người khác, không lộ token), và 30 ván mô phỏng 8 bot chơi đến hết.
 - `tests/i18n.test.ts` — `vi.json` và `en.json` có **cùng bộ key**, cùng placeholder, không chuỗi rỗng, và mọi key tĩnh dùng trong code đều tồn tại.

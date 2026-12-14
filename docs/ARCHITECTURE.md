@@ -29,7 +29,7 @@
 | `Player` | `id`, `token` (bí mật, để resume), `name`, `avatar`, `locale`, `isBot`, `connected`, `alive` |
 | `RoleDef` (`shared/roles.ts`) | `id`, `team`, `emoji`, `color`, `seenAsWolf`, `max`, `night` (step, thứ tự, kiểu UI, số mục tiêu, `validTargets()`), `shootsOnDeath` |
 | `Phase` | `kind` (`lobby → roleReveal → night → dawn → [hunter] → discussion → nominate → defense → verdict → verdictResult → … → gameOver`), `night`, `day`, `steps[]`, `stepIndex`, `verdictIndex` |
-| `Game` | `roles`, `lovers`, `bodyguardLast`, `potions`, `nightState` (hành động đêm), `seerResults`, `lastDeaths`, `nominees`, `vote`, `verdicts`, `pendingHunters`, `pendingWin`, `winner` |
+| `Game` | `roles`, `lovers`, `bodyguardLast`, `potions`, `nightState` (hành động đêm), `seerResults`, `lastDeaths`, `bets`, `nominees`, `vote`, `verdicts`, `pendingHunters`, `pendingWin`, `winner` |
 | `NightState` (Action) | `cupidPair`, `protectId`, `wolfVotes` (sói → mục tiêu, realtime), `wolfTarget`, `witchSave`, `witchPoisonId`, `seerTarget`, `done{}` |
 | `VoteState` (Vote) | `kind` (`nominate`/`verdict`), `ballots` (voter → lựa chọn), `closed`, `candidates` (vote lại khi hòa), `nomineeId` |
 | `LogEntry` (GameLog) | `t`, `night`, `day`, `key` i18n, `params`, `public` (hiện ở timeline cuối ván) |
@@ -138,6 +138,12 @@ Sát thủ solo (`soloKiller`) thắng khi chỉ còn mình, hoặc còn 1 đố
 Thứ tự đêm đã lưu từ trước (thiếu bước mới) được `completeNightOrder()` tự chèn bước mới vào đúng chỗ.
 
 Sau mỗi lần có người chết (đêm, treo cổ, thợ săn, quản trò can thiệp) `checkWin` chạy; kết quả chỉ được công bố khi Host bấm **Công bố** (hoặc chọn **Chơi tiếp**).
+
+Phù thủy được gọi thành hai bước liên tiếp: `witch` (báo người bị cắn, hỏi có cứu không) rồi `witchPoison` (hỏi có giết ai không; chỉ hiện bảng tên sau khi bấm Có). `settings.nightOrder` chỉ có `witch`, `buildNightSteps` tự chèn bước thứ hai.
+
+### Người chết đặt cược (`shared/betting.ts`)
+
+Người chết không được xem vai của ai. Thay vào đó họ có 100 xu để cược "người này là vai gì" (`player:action` kiểu `bet`). Vai càng hiếm tỉ lệ ăn càng cao. Cược được giữ kín và chỉ tính khi `gameOver`, vì báo đúng/sai sớm sẽ lộ vai.
 
 ## 5. Thêm vai mới
 

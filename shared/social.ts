@@ -33,7 +33,7 @@ export interface ChatMessage {
   id: string;
   /** "host", a player id, or SPECTATOR_PREFIX + a spectator id */
   from: string;
-  /** Spectators are not seated: their name and avatar travel with the line. */
+  /** The sender's name and avatar when they wrote it: spectators are not seated, and players may leave. */
   name?: string;
   avatar?: string;
   text: string;

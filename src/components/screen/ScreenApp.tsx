@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { ROLES } from "@shared/roles";
 import type { Locale } from "@shared/types";
 import type { ClientState, PlayerView } from "@shared/views";
+import { BetResults } from "@/components/Betting";
 import { RolesGrid, Timeline, WinnerBanner } from "@/components/GameOver";
 import { useJoinUrl } from "@/components/host/HostLobby";
 import { SceneArt } from "@/components/art/Woodcut";
@@ -409,6 +410,7 @@ function ScreenBody({ state, offset, t }: { state: ClientState; offset: number; 
             <WinnerBanner state={state} t={t} big />
             <ProphecyEnd state={state} big />
             <RolesGrid state={state} />
+            <BetResults state={state} />
           </div>
           {state.log && (
             <div className="card max-h-[70dvh] overflow-y-auto">

@@ -17,7 +17,6 @@ const BOOLS = [
   "voiceChat",
   "decoyActions",
   "bilingualScreen",
-  "deadSeeRoles",
   "revealRoleOnDeath",
   "bodyguardSelf",
   "witchSelfSave",

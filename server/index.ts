@@ -15,6 +15,7 @@ import {
   AVATARS,
   autoReady,
   createRoom,
+  currentStep,
   getPlayer,
   hostAction,
   log,
@@ -48,7 +49,6 @@ import { createGames } from "./games";
 import {
   AWAY_LIMIT_MS,
   LEADER_TAKEOVER_MS,
-  autoStart,
   claimError,
   cleanPassword,
   gameRunning,
@@ -60,7 +60,6 @@ import {
   nextOwner,
   ownerAction,
   setOwner,
-  stepAutoStart,
   type LeaveResult,
 } from "../shared/multiplayer";
 import { checkPassword, createLobby, hashPassword } from "./lobby";
@@ -634,6 +633,8 @@ interface StepTiming {
 const stepTiming = new Map<string, StepTiming>();
 /** Each night call lasts at least a random time in this range, so a quick (or dead) role can't be told apart. */
 const NIGHT_MIN_MS: [number, number] = [6_000, 10_000];
+/** The Witch is called in two steps, so each one is shorter. */
+const WITCH_MIN_MS: [number, number] = [4_000, 7_000];
 /** If the host never reports the narration (tab closed), assume it took this long. */
 const NARRATION_FALLBACK_MS = 20_000;
 const VOTE_SECONDS = Number(process.env.VOTE_SECONDS) || 60;
@@ -658,7 +659,7 @@ function timingFor(room: Room): StepTiming {
   const key = stepKey(room);
   let st = stepTiming.get(room.code);
   if (!st || st.key !== key) {
-    const [lo, hi] = NIGHT_MIN_MS;
+    const [lo, hi] = currentStep(room)?.startsWith("witch") ? WITCH_MIN_MS : NIGHT_MIN_MS;
     st = {
       key,
       startedAt: Date.now(),
@@ -945,6 +946,7 @@ function kickSockets(room: Room, playerId: string) {
   for (const s of roomSockets(room.code)) {
     if (s.data.playerId === playerId) {
       s.emit("kicked", { code: room.code });
+      social.leaveVoice(s as unknown as Socket);
       s.leave(channel(room.code));
       s.data = {};
     }
@@ -1450,6 +1452,7 @@ io.on("connection", (raw) => {
       if (!res.ok) return res as ActionResult & Record<string, unknown>;
       recordAbandon(res);
       clearTimeout(awayTimers.get(`${room.code}:${playerId}`));
+      social.leaveVoice(raw);
       socket.leave(channel(room.code));
       socket.data = {};
       touch(room);
@@ -1628,15 +1631,14 @@ const nudgedAt = new Map<string, number>();
 const awayShown = new Map<string, boolean>();
 
 /**
- * Lobbies never wait on one person: the countdown starts the game once enough
- * people are here, and a leader away too long hands the room on by itself.
+ * Lobbies never wait on an absent leader: one away too long hands the room on by
+ * itself. The game itself only ever starts when the leader says so.
  */
 setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms) {
     if (room.phase.kind !== "lobby") {
       awayShown.delete(code);
-      if (room.autoStartAt != null) room.autoStartAt = null;
       continue;
     }
     if (leaderIdleMs(room, now) >= LEADER_TAKEOVER_MS) {
@@ -1649,15 +1651,8 @@ setInterval(() => {
         touch(room);
       }
     }
-    const step = stepAutoStart(room, now);
-    if (step === "start") {
-      const res = autoStart(room);
-      console.log(`[room ${code}] started by itself${res.ok ? "" : ` (failed: ${res.error})`}`);
-      touch(room);
-      continue;
-    }
     const away = leaderAway(room, now);
-    if (step === "changed" || away !== (awayShown.get(code) ?? false)) {
+    if (away !== (awayShown.get(code) ?? false)) {
       awayShown.set(code, away);
       broadcast(room);
       saveSoon();

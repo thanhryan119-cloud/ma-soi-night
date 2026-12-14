@@ -1,7 +1,9 @@
 // Projects the authoritative Room into what each kind of client may see.
 // Players NEVER receive other players' roles unless the rules allow it
-// (wolf teammates, being dead with "dead see roles", or the game is over).
+// (wolf teammates, roles revealed on death, or the game is over). Dead players
+// don't see roles either: they bet on them instead (see betting.ts).
 
+import { betResults, bettingView, type BetResult, type BettingView } from "./betting";
 import { DEFAULT_STYLE, type PlayerStyle } from "./cosmetics";
 import { NIGHT_STEP_ROLE, ROLES, ROLE_IDS, isWolf, suggestRoles, wakesIn } from "./roles";
 import {
@@ -95,8 +97,8 @@ export interface MyTurn {
   done: boolean;
   /** Current selection(s) already accepted by the server. */
   selected: string[];
-  /** Witch only */
-  witch?: { victimId: string | null; heal: boolean; poison: boolean; canSelfSave: boolean; bothAllowed: boolean };
+  /** Witch only: `canSave` for the first step, `canPoison` for the second. */
+  witch?: { victimId: string | null; heal: boolean; poison: boolean; canSave: boolean; saved: boolean; canPoison: boolean };
   /** Wolves only: live picks of the pack. */
   packVotes?: Record<string, string>;
   /** Cursed Wolf only: tonight's victim, and whether the curse is still unused. */
@@ -186,7 +188,6 @@ export interface ClientState {
   /** Lobby: whoever runs the room has been away a while, the others may take it over. */
   leaderAway: boolean;
   /** Lobby: the game starts by itself at this time (server clock), or null. */
-  autoStartAt: number | null;
   /** The room needs a password to join. */
   locked: boolean;
   settings: Settings;
@@ -211,16 +212,29 @@ export interface ClientState {
   potions?: { heal: boolean; poison: boolean };
   /** The ghosts' bets (shared/prophecy.ts): for the dead, spectators and the host, and everyone at the end. */
   prophecy?: ProphecyView;
+  /** Dead players only: their bets on everyone's roles. */
+  betting?: BettingView;
+  /** Game over only: how the dead players' bets turned out. */
+  betResults?: BetResult[];
 }
 
-function canSeeAllRoles(room: Room, viewer: Viewer, meId: string | null): boolean {
-  if (room.phase.kind === "gameOver") return true;
-  if (viewer === "host") return true;
-  if (viewer === "player" && meId) {
-    const me = getPlayer(room, meId);
-    if (me && !me.alive && room.settings.deadSeeRoles && room.game) return true;
-  }
-  return false;
+const canSeeAllRoles = (room: Room, viewer: Viewer) => room.phase.kind === "gameOver" || viewer === "host";
+
+/**
+ * The public events a dead player may read. Death entries carry the role and
+ * the cause (which gives roles away), so they are reduced to "X died", plus the
+ * role only when the room reveals it on death.
+ */
+function storyForDead(room: Room): LogEntry[] {
+  return room.log
+    .filter((e) => e.public)
+    .map((e) => {
+      if (!/^log\.death\./.test(e.key)) return e;
+      const { name, role } = e.params;
+      return room.settings.revealRoleOnDeath
+        ? { ...e, key: "log.diedRole", params: { name, role } }
+        : { ...e, key: "log.died", params: { name } };
+    });
 }
 
 function hostEffects(room: Room, id: string): Effect[] {
@@ -335,15 +349,16 @@ function buildMe(room: Room, meId: string): MeView | null {
       } else if (step === "cursedWolf") {
         turn.done = !!ns.done.cursedWolf;
         turn.curse = { victimId: ns.wolfTarget, available: !game.curseUsed, chosen: !!ns.curse };
-      } else if (step === "witch") {
-        turn.done = ns.witchDone;
+      } else if (step === "witch" || step === "witchPoison") {
+        turn.done = !!ns.done[step];
         turn.selected = ns.witchPoisonId ? [ns.witchPoisonId] : [];
         turn.witch = {
           victimId: ns.wolfTarget,
           heal: game.potions.heal,
           poison: game.potions.poison,
-          canSelfSave: room.settings.witchSelfSave,
-          bothAllowed: room.settings.witchBothSameNight,
+          canSave: game.potions.heal && !!ns.wolfTarget && (room.settings.witchSelfSave || ns.wolfTarget !== me.id),
+          saved: ns.witchSave,
+          canPoison: game.potions.poison && (!ns.witchSave || room.settings.witchBothSameNight),
         };
       }
       view.turn = turn;
@@ -377,7 +392,7 @@ function buildMe(room: Room, meId: string): MeView | null {
 export function buildView(room: Room, viewer: Viewer, meId: string | null = null, spectatorId: string | null = null): ClientState {
   const game = room.game;
   const isHost = viewer === "host";
-  const allRoles = canSeeAllRoles(room, viewer, meId);
+  const allRoles = canSeeAllRoles(room, viewer);
   const me = viewer === "player" && meId ? buildMe(room, meId) : null;
   const visibleRoles = new Set<string>();
   if (me?.roleId) {
@@ -485,7 +500,6 @@ export function buildView(room: Room, viewer: Viewer, meId: string | null = null
     machineHost: !!room.machineHost,
     ownerId: room.machineHost ? room.ownerId ?? null : null,
     leaderAway: leaderAway(room),
-    autoStartAt: room.phase.kind === "lobby" ? room.autoStartAt ?? null : null,
     locked: !!room.passwordHash,
     settings: room.settings,
     phase: {
@@ -541,10 +555,11 @@ export function buildView(room: Room, viewer: Viewer, meId: string | null = null
     // story — every night action, every ballot, every nomination and verdict.
     state.log = room.log;
   } else if (viewer === "player" && game && me && !me.alive) {
-    // Dead players can follow the story: everything when the host lets the
-    // dead see roles, otherwise only the public events.
-    state.log = room.settings.deadSeeRoles ? room.log : room.log.filter((e) => e.public);
+    // Dead players can follow the public story, and bet on the roles they can't see.
+    state.log = storyForDead(room);
+    state.betting = bettingView(room, getPlayer(room, me.id)!) ?? undefined;
   }
+  if (room.phase.kind === "gameOver") state.betResults = betResults(room);
   return state;
 }
 

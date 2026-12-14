@@ -331,6 +331,12 @@ function VoiceBar({
 // Chat
 // ---------------------------------------------------------------------------
 
+/** The narrator's microphone, or the emoji of a player who has left the room. */
+function GoneAvatar({ from, avatar }: { from: string; avatar?: string }) {
+  if (from !== "host") return <Avatar p={{ avatar: avatar || "🙂", alive: true }} size="sm" />;
+  return <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blood text-xs">🎙️</span>;
+}
+
 function Chat({
   social,
   players,
@@ -462,7 +468,9 @@ function Chat({
   // Everyone who has said something, for the "read one person" picker.
   const speakers = [...new Set(social.chat.map((m) => m.from))];
   const nameOf = (id: string) =>
-    id === "host" ? t("social.host") : (players.get(id)?.name ?? "?");
+    id === "host"
+      ? t("social.host")
+      : (players.get(id)?.name ?? `${social.chat.findLast((m) => m.from === id)?.name ?? "?"} · ${t("social.left")}`);
 
   return (
     <>
@@ -536,9 +544,7 @@ function Chat({
                       <Avatar p={p} size="sm" />
                     </ProfileLink>
                   ) : (
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blood text-xs">
-                      🎙️
-                    </span>
+                    <GoneAvatar from={m.from} avatar={m.avatar} />
                   )}
                   <div className="min-w-0 max-w-[80%]">
                     {!followUp && (
@@ -549,14 +555,14 @@ function Chat({
                             setFilter(filter === m.from ? null : m.from)
                           }
                           title={t("social.filterBy")}
-                          aria-label={`${p?.name ?? t("social.host")}: ${t("social.filterBy")}`}
+                          aria-label={`${nameOf(m.from)}: ${t("social.filterBy")}`}
                           aria-pressed={filter === m.from}
                           className="max-w-full truncate hover:underline"
                         >
                           {p ? (
                             <StyledName p={p} className="truncate" />
                           ) : (
-                            t("social.host")
+                            nameOf(m.from)
                           )}
                         </button>
                         <span className="ml-1 text-white/30 tabular-nums">{chatTime(m.t)}</span>

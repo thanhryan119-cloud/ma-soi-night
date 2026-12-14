@@ -1,6 +1,7 @@
 // Game engine: mutates a Room in response to validated host/player actions.
 // Every action is checked here (phase, role, alive, valid target, double vote).
 
+import { clearBets, placeBet } from "./betting";
 import { newGameId } from "./replay";
 import { finishProphecy, hangedToday, lockRound, openRound, resolveRound } from "./prophecy";
 import { AVATAR_FRAMES, CARD_BGS, CHAT_DECOS, NAME_EFFECTS, NAME_FONTS, freeChatColor, sanitizeAvatarUrl, sanitizeStyle } from "./cosmetics";
@@ -249,7 +250,6 @@ function newNightState(): NightState {
     wolfFinalized: false,
     witchSave: false,
     witchPoisonId: null,
-    witchDone: false,
     seerTarget: null,
     wolfSeerTarget: null,
     curse: false,
@@ -322,7 +322,8 @@ export function buildNightSteps(room: Room, night: number): NightStepId[] {
     if (role.night?.needsDead && room.players.every((p) => p.alive)) return false;
     if (role.night?.nights && !role.night.nights(night)) return false;
     return true;
-  });
+    // The Witch is asked twice: save the victim? Then: poison someone?
+  }).flatMap((step): NightStepId[] => (step === "witch" ? ["witch", "witchPoison"] : [step]));
 }
 
 export function currentStep(room: Room): NightStepId | null {
@@ -924,6 +925,8 @@ export function playerAction(room: Room, playerId: string, action: PlayerAction)
       return endDefense(room, player);
     case "hunterShot":
       return hunterShot(room, player, action.targetId ?? null);
+    case "bet":
+      return placeBet(room, player, action);
     default:
       return fail("err.unknownAction");
   }
@@ -995,28 +998,31 @@ function nightAction(
       return ok;
     }
     case "witch": {
-      if (ns.witchDone) return fail("err.alreadyActed");
+      if (ns.done.witch) return fail("err.alreadyActed");
       const save = !!action.save;
-      const poisonId = action.poisonId ? String(action.poisonId) : null;
       if (save) {
         if (!game.potions.heal) return fail("err.noHealPotion");
         if (!ns.wolfTarget) return fail("err.nobodyToSave");
         if (ns.wolfTarget === actor.id && !room.settings.witchSelfSave) return fail("err.noSelfSave");
+        game.potions.heal = false;
+        log(room, "log.witchSave", { actor: actor.name, target: nameOf(room, ns.wolfTarget) });
       }
+      ns.witchSave = save;
+      ns.done.witch = true;
+      return ok;
+    }
+    case "witchPoison": {
+      if (ns.done.witchPoison) return fail("err.alreadyActed");
+      const poisonId = action.poisonId ? String(action.poisonId) : null;
       if (poisonId) {
         if (!game.potions.poison) return fail("err.noPoisonPotion");
         if (!valid.has(poisonId)) return fail("err.invalidTarget");
-      }
-      if (save && poisonId && !room.settings.witchBothSameNight) return fail("err.onePotionPerNight");
-      ns.witchSave = save;
+        if (ns.witchSave && !room.settings.witchBothSameNight) return fail("err.onePotionPerNight");
+        game.potions.poison = false;
+        log(room, "log.witchPoison", { actor: actor.name, target: nameOf(room, poisonId) });
+      } else if (!ns.witchSave) log(room, "log.witchPass", { actor: actor.name });
       ns.witchPoisonId = poisonId;
-      if (save) game.potions.heal = false;
-      if (poisonId) game.potions.poison = false;
-      ns.witchDone = true;
-      ns.done.witch = true;
-      if (save) log(room, "log.witchSave", { actor: actor.name, target: nameOf(room, ns.wolfTarget) });
-      if (poisonId) log(room, "log.witchPoison", { actor: actor.name, target: nameOf(room, poisonId) });
-      if (!save && !poisonId) log(room, "log.witchPass", { actor: actor.name });
+      ns.done.witchPoison = true;
       return ok;
     }
     case "seer": {
@@ -1202,7 +1208,6 @@ function mergeSettings(room: Room, patch: Partial<Settings>): ActionResult {
       "witchBothSameNight",
       "hunterShootsWhenPoisoned",
       "revealRoleOnDeath",
-      "deadSeeRoles",
       "decoyActions",
       "wolvesMustBite",
       "mandatoryVote",
@@ -1265,6 +1270,7 @@ function override(room: Room, o: OverrideAction): ActionResult {
       const p = getPlayer(room, o.playerId);
       if (!p || p.alive) return fail("err.invalidTarget");
       p.alive = true;
+      clearBets(room, p.id);
       game.pendingHunters = game.pendingHunters.filter((h) => h !== p.id);
       delete game.hunterShots[p.id];
       log(room, "log.host.revive", { name: p.name }, true);
@@ -1306,6 +1312,7 @@ function override(room: Room, o: OverrideAction): ActionResult {
           for (const d of last.deaths) {
             const p = getPlayer(room, d.playerId);
             if (p) p.alive = true;
+            clearBets(room, d.playerId);
             delete game.hunterShots[d.playerId];
           }
           if (last.idiotRevealed) game.revealedIdiots = (game.revealedIdiots ?? []).filter((id) => id !== last.nomineeId);

@@ -12,6 +12,25 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.11.0",
+    date: "2026-12-14",
+    title: { vi: "Chủ phòng tự bấm bắt đầu, hồn ma đoán vai", en: "The owner starts the game, ghosts guess roles" },
+    items: {
+      vi: [
+        "Phòng không còn tự đếm ngược 45 giây. Ván chỉ bắt đầu khi chủ phòng bấm.",
+        "Phù thủy được hỏi từng bước, có cứu không rồi mới tới có giết ai không. Bảng tên chỉ hiện sau khi chọn giết.",
+        "Người chết không còn xem được vai của mọi người. Đổi lại, Sổ Tiên Tri có thêm thẻ Đoán vai, mỗi người có 100 xu để cược.",
+        "Tin nhắn của người đã rời phòng giữ đúng tên, không còn hiện thành Quản trò.",
+      ],
+      en: [
+        "Rooms no longer count down 45 seconds. The game starts only when the owner says so.",
+        "The Witch is asked one thing at a time, save first and then kill. The names only show after choosing to kill.",
+        "Dead players no longer see everyone's roles. Instead the Ghosts' Prophecy has a Roles tab with 100 chips to bet.",
+        "Messages from someone who left keep their name and no longer show up as the Host.",
+      ],
+    },
+  },
+  {
     version: "1.10.4",
     date: "2026-11-27",
     title: { vi: "Trang chủ gọn hơn", en: "A tidier home page" },
