@@ -12,6 +12,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.12.1",
+    date: "2026-12-15",
+    title: { vi: "Khách xem ván được rồi", en: "Guests can watch games" },
+    items: {
+      vi: ["Chưa đặt tên mà bấm Xem một ván đang chơi thì có ô nhập tên ngay tại đó, nhập xong vào xem luôn."],
+      en: ["Tapping Watch on a running game without a name now asks for one right there, then takes you in."],
+    },
+  },
+  {
     version: "1.12.0",
     date: "2026-12-14",
     title: { vi: "Chơi trên điện thoại dễ hơn", en: "Easier to play on a phone" },

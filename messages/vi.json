@@ -718,6 +718,9 @@
     }
   },
   "watch": {
+    "nameTitle": "Xem ván",
+    "nameHint": "Tên này hiện khi bạn chat với người đã chết trong ván.",
+    "nameGo": "Vào xem",
     "badge": "Đang xem",
     "leave": "Thoát",
     "chat": "Chat",
