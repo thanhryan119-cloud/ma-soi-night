@@ -453,6 +453,7 @@ export const NIGHT_STEP_ROLE: Record<NightStepId, RoleId> = {
   wolfSeer: "wolfSeer",
   cursedWolf: "cursedWolf",
   witch: "witch",
+  witchPoison: "witch",
   seer: "seer",
   medium: "medium",
   bigBadWolf: "bigBadWolf",
@@ -466,7 +467,7 @@ export const NIGHT_STEPS = Object.keys(NIGHT_STEP_ROLE) as NightStepId[];
 
 /** Every role that wakes up in a step (the step's own role, plus e.g. the special wolves for the pack). */
 export function stepRoles(step: NightStepId): RoleId[] {
-  return ROLE_IDS.filter((r) => ROLES[r].night?.step === step || ROLES[r].alsoWakesIn?.includes(step));
+  return ROLE_IDS.filter((r) => NIGHT_STEP_ROLE[step] === r || ROLES[r].alsoWakesIn?.includes(step));
 }
 
 export function wakesIn(roleId: RoleId | undefined, step: NightStepId): boolean {
@@ -484,7 +485,7 @@ export const DEFAULT_NIGHT_ORDER: NightStepId[] = ROLE_IDS.filter((r) => ROLES[r
  */
 export function completeNightOrder(order: readonly unknown[] | undefined): NightStepId[] {
   const out = (order ?? []).filter(
-    (s, i, arr): s is NightStepId => typeof s === "string" && s in NIGHT_STEP_ROLE && arr.indexOf(s) === i,
+    (s, i, arr): s is NightStepId => DEFAULT_NIGHT_ORDER.includes(s as NightStepId) && arr.indexOf(s) === i,
   );
   DEFAULT_NIGHT_ORDER.forEach((step, i) => {
     if (out.includes(step)) return;
@@ -615,7 +616,6 @@ export function defaultSettings(playerCount = 8): Settings {
     witchBothSameNight: true,
     hunterShootsWhenPoisoned: true,
     revealRoleOnDeath: false,
-    deadSeeRoles: true,
     decoyActions: true,
     wolvesMustBite: true,
     mandatoryVote: true,

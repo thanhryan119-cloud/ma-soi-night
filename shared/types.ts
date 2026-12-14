@@ -39,7 +39,10 @@ export type RoleId =
 /** "solo": plays for itself and wins alone (Tanner, White Wolf, Serial Killer, Arsonist). */
 export type Team = "wolves" | "village" | "solo";
 
-/** Night steps are identified by the role that wakes up. */
+/**
+ * Night steps are identified by the role that wakes up.
+ * The Witch acts in two steps: first whether to save the victim, then whether to poison anyone.
+ */
 export type NightStepId =
   | "cupid"
   | "wildChild"
@@ -48,6 +51,7 @@ export type NightStepId =
   | "wolfSeer"
   | "cursedWolf"
   | "witch"
+  | "witchPoison"
   | "seer"
   | "medium"
   | "bigBadWolf"
@@ -146,7 +150,6 @@ export interface Settings {
   witchBothSameNight: boolean;
   hunterShootsWhenPoisoned: boolean;
   revealRoleOnDeath: boolean;
-  deadSeeRoles: boolean;
   decoyActions: boolean;
   /** The pack must pick a victim every night (no "no bite"). */
   wolvesMustBite: boolean;
@@ -178,7 +181,6 @@ export interface NightState {
   wolfFinalized: boolean;
   witchSave: boolean;
   witchPoisonId: string | null;
-  witchDone: boolean;
   seerTarget: string | null;
   /** The Wolf Seer's pick tonight. */
   wolfSeerTarget?: string | null;
@@ -266,6 +268,15 @@ export interface LogEntry {
   public?: boolean;
 }
 
+/** A dead player's bet: "this player is that role". */
+export interface Bet {
+  targetId: string;
+  roleId: RoleId;
+  stake: number;
+  /** Payout multiplier, fixed when the bet was placed. */
+  odds: number;
+}
+
 export interface Game {
   roles: Record<string, RoleId>;
   originalRoles: Record<string, RoleId>;
@@ -318,6 +329,8 @@ export interface Game {
   leftDead?: Record<string, string>;
   /** The dead players' and spectators' bets on the game (shared/prophecy.ts). */
   prophecy?: ProphecyState;
+  /** Dead players' bets on everyone's roles, by bettor (secret until the game is over). */
+  bets?: Record<string, Bet[]>;
 }
 
 export interface Phase {
@@ -365,12 +378,6 @@ export interface Room {
   passwordHash?: string | null;
   /** Human-host rooms: the last time the host view was touched (lobby idle check). */
   hostActiveAt?: number;
-  /** Lobby: the game starts by itself at this time (enough people are here), or null. */
-  autoStartAt?: number | null;
-  /** How many people were online when the countdown last changed (someone new gives it more time). */
-  autoStartCount?: number;
-  /** The owner stopped the countdown with this many people online: it waits for someone new. */
-  autoStartHold?: number | null;
 }
 
 /** What the room owner of a machine-host room may do (a safe subset of the host's actions). */
@@ -386,8 +393,6 @@ export type OwnerAction =
   | { type: "start" }
   /** Fill with bots, deal the suggested basic roles and start, in one go. */
   | { type: "playNow" }
-  /** Stop the lobby countdown (it comes back when someone new joins). */
-  | { type: "holdAutoStart" }
   | { type: "newGame" };
 
 // ---------------------------------------------------------------------------
@@ -400,6 +405,7 @@ export type PlayerAction =
   | { type: "vote"; choice: string }
   | { type: "endDefense" }
   | { type: "hunterShot"; targetId: string | null }
+  | { type: "bet"; targetId: string; roleId: RoleId; stake: number }
   | { type: "updateProfile"; name?: string; avatar?: string; style?: Partial<PlayerStyle> };
 
 export type OverrideAction =

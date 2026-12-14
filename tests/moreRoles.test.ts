@@ -113,7 +113,7 @@ describe("Big Bad Wolf", () => {
     until(room, "werewolf");
     playerAction(room, id("werewolf"), { type: "night", targets: [id("villager")] });
     playerAction(room, id("bigBadWolf"), { type: "night", targets: [id("villager")] });
-    until(room, "witch");
+    until(room, "witchPoison");
     playerAction(room, id("witch"), { type: "night", poisonId: id("werewolf") });
     until(room, "none");
     skipDay(room);

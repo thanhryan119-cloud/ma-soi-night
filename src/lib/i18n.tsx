@@ -96,12 +96,17 @@ export function translatorFor(locale: Locale): T {
   return translators[locale] as unknown as T;
 }
 
-const ROLE_PARAMS = new Set(["role", "from", "step"]);
+/** Name of a night call. The Witch is called twice, so her two steps have their own names. */
+export function stepName(t: T, step: string): string {
+  return t(step.startsWith("witch") ? `nightStep.${step}` : `roles.${step}.name`);
+}
+
+const ROLE_PARAMS = new Set(["role", "from"]);
 
 /** Formats a server log entry; role ids inside params are translated. */
 export function formatLog(t: T, e: LogEntry): string {
   const params: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(e.params)) params[k] = ROLE_PARAMS.has(k) ? t(`roles.${v}.name`) : v;
+  for (const [k, v] of Object.entries(e.params)) params[k] = k === "step" ? stepName(t, String(v)) : ROLE_PARAMS.has(k) ? t(`roles.${v}.name`) : v;
   try {
     return t(e.key, params);
   } catch {

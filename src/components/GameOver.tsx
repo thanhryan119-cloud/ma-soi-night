@@ -63,7 +63,7 @@ function sectionOf(key: string, inNight: boolean, current: Section | null): Sect
   if (key === "log.step") return "step";
   if (key === "log.verdictStart") return "verdict";
   if (/^log\.host\./.test(key)) return current ?? "host";
-  if (inNight && (/^log\.savedBy/.test(key) || /^log\.death\./.test(key) || key === "log.noDeath")) return "dawn";
+  if (inNight && (/^log\.savedBy/.test(key) || /^log\.died/.test(key) || /^log\.death\./.test(key) || key === "log.noDeath")) return "dawn";
   if (key === "log.voteNominate" || key === "log.voteSkip") return "nominate";
   if (key === "log.nominationTally" || key === "log.nominated" || key === "log.nominateNone" || key === "log.nominateTieRevote") return "nominate";
   if (key === "log.defenseDone") return "defense";

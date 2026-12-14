@@ -138,9 +138,9 @@ export function OwnerTools({ state, onSettings }: { state: ClientState; onSettin
 const BOT_HINT_AFTER_MS = 45_000;
 
 /**
- * Lobby helpers everyone sees, so a room never waits on one person: the
- * countdown before the game starts by itself, taking over from an owner (or
- * host) who walked away, and adding bots when too few people are here.
+ * Lobby helpers everyone sees, so a room never waits on an absent person:
+ * taking over from an owner (or host) who walked away, and adding bots when
+ * too few people are here.
  */
 export function LobbyHelp({ state, offset }: { state: ClientState; offset: number }) {
   const t = useT();
@@ -153,23 +153,6 @@ export function LobbyHelp({ state, offset }: { state: ClientState; offset: numbe
   const iOwn = state.machineHost && state.me.id === state.ownerId;
   const humans = state.players.filter((p) => !p.isBot && p.connected).length;
   const cards: React.ReactNode[] = [];
-
-  if (state.autoStartAt) {
-    const secs = Math.max(0, Math.ceil((state.autoStartAt - now) / 1000));
-    cards.push(
-      <div key="auto" className="flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-2.5 text-sm">
-        <span className="min-w-0 flex-1">
-          <b className="text-emerald-200">⏳ {t("lobbyHelp.autoStart", { n: secs })}</b>
-          <span className="block text-xs text-white/60">{t("lobbyHelp.autoStartDesc")}</span>
-        </span>
-        {iOwn && (
-          <button className="btn-ghost btn-sm shrink-0" onClick={() => act({ type: "holdAutoStart" })}>
-            {t("lobbyHelp.hold")}
-          </button>
-        )}
-      </div>,
-    );
-  }
 
   if (state.leaderAway) {
     cards.push(
@@ -190,7 +173,7 @@ export function LobbyHelp({ state, offset }: { state: ClientState; offset: numbe
   }
 
   // The owner already has the play-with-bots button in their toolbar.
-  if (!iOwn && !state.autoStartAt && humans < MIN_PLAYERS && local - since >= BOT_HINT_AFTER_MS) {
+  if (!iOwn && humans < MIN_PLAYERS && local - since >= BOT_HINT_AFTER_MS) {
     cards.push(
       <div key="bots" className="flex flex-col gap-2 rounded-xl border border-white/15 bg-white/5 p-2.5 text-sm">
         <span>

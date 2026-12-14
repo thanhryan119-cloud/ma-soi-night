@@ -163,14 +163,16 @@ describe("votes must be in", () => {
 });
 
 describe("timeline for the dead", () => {
-  it("dead players can read the full story, the living can't", async () => {
+  it("dead players read the public story without roles, the living read nothing", async () => {
     const { buildView } = await import("../shared/views");
     const { room, ids } = setup(["werewolf", "seer", "villager", "villager"]);
-    room.players[2].alive = false;
+    hostAction(room, { type: "override", action: { kind: "kill", playerId: ids[2] } });
     expect(buildView(room, "player", ids[3]).log).toBeUndefined();
     const dead = buildView(room, "player", ids[2]).log ?? [];
-    expect(dead.some((e) => e.key === "log.roleOf")).toBe(true);
-    room.settings.deadSeeRoles = false;
-    expect((buildView(room, "player", ids[2]).log ?? []).every((e) => e.public)).toBe(true);
+    expect(dead.every((e) => e.public)).toBe(true);
+    expect(dead.some((e) => e.key === "log.died")).toBe(true);
+    expect(dead.some((e) => "role" in e.params)).toBe(false);
+    room.settings.revealRoleOnDeath = true;
+    expect((buildView(room, "player", ids[2]).log ?? []).some((e) => e.key === "log.diedRole" && e.params.role === "villager")).toBe(true);
   });
 });

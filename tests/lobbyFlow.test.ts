@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { addPlayer, createRoom } from "../shared/engine";
 import {
-  AUTO_START_MIN_LEFT_MS,
-  AUTO_START_MS,
   LEADER_IDLE_MS,
-  autoStart,
   claimError,
   leaderAway,
   makeMachineRoom,
   ownerAction,
   setOwner,
-  stepAutoStart,
 } from "../shared/multiplayer";
 import { buildView } from "../shared/views";
 
@@ -71,65 +67,16 @@ describe("an owner who walked away", () => {
   });
 });
 
-describe("the lobby starting by itself", () => {
-  it("waits for enough people", () => {
-    const { r } = room(3);
-    expect(stepAutoStart(r, T0)).toBeNull();
-    expect(r.autoStartAt ?? null).toBeNull();
-  });
-
-  it("counts down, then starts with bots filling the seats", () => {
-    const { r } = room(4);
-    expect(stepAutoStart(r, T0)).toBe("changed");
-    expect(r.autoStartAt).toBe(T0 + AUTO_START_MS);
-    expect(stepAutoStart(r, T0 + 1000)).toBeNull();
-    expect(stepAutoStart(r, T0 + AUTO_START_MS)).toBe("start");
-    expect(autoStart(r).ok).toBe(true);
+describe("starting the game", () => {
+  it("is only ever the owner's call, however many people are waiting", () => {
+    const { r, ps } = room(8);
+    const view = buildView(r, "player", ps[1].id);
+    expect(view.phase.kind).toBe("lobby");
+    expect(view).not.toHaveProperty("autoStartAt");
+    expect(ownerAction(r, ps[1].id, { type: "start" }).error).toBe("err.notOwner");
+    expect(ownerAction(r, ps[1].id, { type: "playNow" }).error).toBe("err.notOwner");
+    expect(r.phase.kind).toBe("lobby");
+    expect(ownerAction(r, ps[0].id, { type: "playNow" }).ok).toBe(true);
     expect(r.phase.kind).not.toBe("lobby");
-    expect(r.players.length).toBe(8);
-  });
-
-  it("uses the owner's roles when they fit", () => {
-    const { r, ps } = room(5);
-    const counts = { ...r.settings.roleCounts };
-    for (const k of Object.keys(counts) as (keyof typeof counts)[]) counts[k] = 0;
-    counts.werewolf = 1;
-    counts.seer = 1;
-    counts.villager = 3;
-    expect(ownerAction(r, ps[0].id, { type: "setRoleCounts", roleCounts: counts }).ok).toBe(true);
-    expect(autoStart(r).ok).toBe(true);
-    expect(r.players.length).toBe(5);
-  });
-
-  it("gives a newcomer some time near the end", () => {
-    const { r } = room(4);
-    stepAutoStart(r, T0);
-    const late = T0 + AUTO_START_MS - 2000;
-    addPlayer(r, { name: "New", avatar: "🐺", locale: "vi" }).player!.connected = true;
-    expect(stepAutoStart(r, late)).toBe("changed");
-    expect(r.autoStartAt).toBe(late + AUTO_START_MIN_LEFT_MS);
-  });
-
-  it("stops when people leave, and when the owner holds it until someone new comes", () => {
-    const { r, ps } = room(4);
-    stepAutoStart(r, T0);
-    ps[3].connected = false;
-    expect(stepAutoStart(r, T0 + 1000)).toBe("changed");
-    expect(r.autoStartAt).toBeNull();
-    ps[3].connected = true;
-    expect(stepAutoStart(r, T0 + 2000)).toBe("changed");
-
-    expect(ownerAction(r, ps[0].id, { type: "holdAutoStart" }).ok).toBe(true);
-    expect(stepAutoStart(r, T0 + 3000)).toBeNull();
-    expect(r.autoStartAt).toBeNull();
-    addPlayer(r, { name: "New", avatar: "🐺", locale: "vi" }).player!.connected = true;
-    expect(stepAutoStart(r, T0 + 4000)).toBe("changed");
-    expect(r.autoStartAt).toBe(T0 + 4000 + AUTO_START_MS);
-  });
-
-  it("never runs in a room with a human host", () => {
-    const r = createRoom("HOST", "vi");
-    for (let i = 0; i < 5; i++) addPlayer(r, { name: `P${i}`, avatar: "🐺", locale: "vi" }).player!.connected = true;
-    expect(stepAutoStart(r, T0)).toBeNull();
   });
 });

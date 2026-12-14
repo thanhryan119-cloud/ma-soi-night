@@ -128,18 +128,21 @@ export function botDecide(room: Room, botId: string, intel: ChatIntel = newChatI
         return { type: "night", targets: [choice] };
       }
       case "witch": {
-        if (ns.witchDone) return null;
+        if (ns.done.witch) return null;
         const canSave =
           game.potions.heal && !!ns.wolfTarget && (room.settings.witchSelfSave || ns.wolfTarget !== bot.id);
-        const save = canSave && Math.random() < 0.5;
+        return { type: "night", save: canSave && Math.random() < 0.5 };
+      }
+      case "witchPoison": {
+        if (ns.done.witchPoison) return null;
         const r = read();
         const suspect = ranked(r, targets)[0];
         const strong = suspect && r.score.get(suspect)! > 3;
         const poison =
-          game.potions.poison && (!save || room.settings.witchBothSameNight) && strong && Math.random() < 0.6
+          game.potions.poison && (!ns.witchSave || room.settings.witchBothSameNight) && strong && Math.random() < 0.6
             ? suspect
             : null;
-        return { type: "night", save, poisonId: poison };
+        return { type: "night", poisonId: poison };
       }
     }
   }

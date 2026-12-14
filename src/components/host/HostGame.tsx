@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { NIGHT_STEP_ROLE, ROLES, ROLE_IDS, SOLO_ROLES } from "@shared/roles";
 import type { NightStepId, RoleId, Winner } from "@shared/types";
 import type { ClientState, PlayerView } from "@shared/views";
+import { BetResults } from "@/components/Betting";
 import { RolesGrid, Timeline, WinnerBanner } from "@/components/GameOver";
 import { VoteBreakdown } from "@/components/VoteBreakdown";
 import { Avatar, PhaseIn, RoleBadge, StyledName, TimerDisplay, phaseKeyOf } from "@/components/ui";
 import { ProfileLink } from "../Profile";
-import { formatLog, useLocale, useT } from "@/lib/i18n";
+import { formatLog, stepName, useLocale, useT } from "@/lib/i18n";
 import { speak, stopSpeaking, useTtsSupported } from "@/lib/tts";
 import { SocialPanel } from "@/components/SocialPanel";
 import { RolesInPlay } from "@/components/RolesInPlay";
@@ -30,6 +31,7 @@ export function HostGame({ state, offset, hideRoles }: Props) {
           <WinnerBanner state={state} t={t} />
           <ProphecyEnd state={state} />
           <RolesGrid state={state} />
+          <BetResults state={state} />
           <button
             className="btn-primary mx-auto px-8 py-4 text-lg"
             onClick={() => confirm(t("host.confirmNewGame")) && act({ type: "newGame" })}
@@ -111,7 +113,7 @@ function PhaseBar({ state }: { state: ClientState }) {
         {chip(t("phase.night", { n: isNight ? state.phase.night : Math.max(1, state.phase.night) }), isNight, !isNight, "night")}
         {isNight &&
           state.phase.steps.map((s, i) =>
-            chip(`${ROLES[NIGHT_STEP_ROLE[s]].emoji} ${t(`roles.${NIGHT_STEP_ROLE[s]}.name`)}`, i === state.phase.stepIndex, i < state.phase.stepIndex, s),
+            chip(`${ROLES[NIGHT_STEP_ROLE[s]].emoji} ${stepName(t, s)}`, i === state.phase.stepIndex, i < state.phase.stepIndex, s),
           )}
         {DAY_FLOW.map((p, i) =>
           chip(
@@ -399,6 +401,7 @@ function NightPanel({ state, hideRoles }: { state: ClientState; hideRoles: boole
               <div className="flex items-center gap-2">
                 <span className="w-5 text-white/40">{i + 1}.</span>
                 <RoleBadge roleId={NIGHT_STEP_ROLE[s.step]} />
+                {s.step.startsWith("witch") && <span className="shrink-0 text-xs">{s.step === "witch" ? "💚" : "☠️"}</span>}
                 {!hideRoles && s.actors.length > 0 && (
                   <span className="truncate text-xs text-white/50">{s.actors.map((id) => nameOf(state, id)).join(", ")}</span>
                 )}
@@ -467,8 +470,9 @@ function StepDetail({ state, step }: { state: ClientState; step: NightStepId }) 
       ? `🔥 ${(n.doused ?? []).map((id) => nameOf(state, id)).join(", ") || "—"}`
       : `🛢️ ${name(n.douseId)} · ${(n.doused ?? []).map((id) => nameOf(state, id)).join(", ") || "—"}`;
   else if (step === "wildChild") text = `🧒 ${name(Object.values(n.wildModels ?? {})[0])}`;
-  else if (step === "witch")
-    text = `🐺 ${name(n.wolfTarget)} · 💚 ${n.witchSave ? "✓" : "—"} · ☠️ ${n.witchPoisonId ? nameOf(state, n.witchPoisonId) : "—"}`;
+  else if (step === "witch") text = `🐺 ${name(n.wolfTarget)} · 💚 ${n.witchSave ? "✓" : "—"}`;
+  else if (step === "witchPoison")
+    text = `☠️ ${n.witchPoisonId ? nameOf(state, n.witchPoisonId) : "—"}`;
   else if (step === "cupid") text = state.lovers ? `💘 ${nameOf(state, state.lovers[0])} & ${nameOf(state, state.lovers[1])}` : t("host.noneYet");
   return <div className="mt-1 pl-7 text-sm text-white/80">{text}</div>;
 }
@@ -498,7 +502,8 @@ function ActFor({ state, step, actors }: { state: ClientState; step: NightStepId
     </select>
   );
   const submit = () => {
-    if (step === "witch") return act({ type: "actAs", playerId: actor, action: { type: "night", save: false, poisonId: a || null } });
+    if (step === "witch") return act({ type: "actAs", playerId: actor, action: { type: "night", save: a === "save" } });
+    if (step === "witchPoison") return act({ type: "actAs", playerId: actor, action: { type: "night", poisonId: a || null } });
     if (step === "cursedWolf") return act({ type: "actAs", playerId: actor, action: { type: "night", curse: false } });
     const targets = step === "cupid" ? [a, b] : [a];
     if (targets.some((x) => !x)) return;
@@ -514,10 +519,17 @@ function ActFor({ state, step, actors }: { state: ClientState; step: NightStepId
           </option>
         ))}
       </select>
-      {step !== "cursedWolf" && sel(a, setA)}
+      {step === "witch" ? (
+        <select className="ui-select" value={a} onChange={(e) => setA(e.target.value)}>
+          <option value="">{t("player.witchDontSave")}</option>
+          <option value="save">💚 {t("player.heal")}</option>
+        </select>
+      ) : (
+        step !== "cursedWolf" && sel(a, setA)
+      )}
       {step === "cupid" && sel(b, setB)}
       <button className="btn-ghost btn-sm" onClick={submit}>
-        {(step === "witch" && !a) || step === "cursedWolf" ? t("host.pass") : t("host.send")}
+        {(step.startsWith("witch") && !a) || step === "cursedWolf" ? t("host.pass") : t("host.send")}
       </button>
     </div>
   );

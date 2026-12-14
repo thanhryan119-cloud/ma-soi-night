@@ -255,7 +255,6 @@ describe("room settings", () => {
       mandatoryVote: true,
       voiceChat: true,
       decoyActions: true,
-      deadSeeRoles: true,
       revealRoleOnDeath: false,
       bodyguardSelf: true,
       witchSelfSave: true,

@@ -128,7 +128,7 @@ describe("Wolf Seer", () => {
     const { room, id } = game(["wolfSeer", "witch", "villager", "villager", "villager"]);
     const ws = id("wolfSeer");
     const witch = id("witch");
-    expect(room.phase.steps).toEqual(["werewolf", "wolfSeer", "witch"]);
+    expect(room.phase.steps).toEqual(["werewolf", "wolfSeer", "witch", "witchPoison"]);
     expect(playerAction(room, ws, { type: "night", targets: [id("villager")] }).ok).toBe(true);
     until(room, "wolfSeer");
     expect(buildView(room, "player", ws).me!.turn!.targets).not.toContain(ws);

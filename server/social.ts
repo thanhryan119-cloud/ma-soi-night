@@ -77,6 +77,12 @@ export function createSocial(
   const fromKey = (who: Speaker) =>
     who.kind === "host" ? "host" : who.kind === "spectator" ? SPECTATOR_PREFIX + who.id : who.playerId;
 
+  /** The sender's name travels with the line: they may leave the room later. */
+  const authorOf = (room: Room, from: string) => {
+    const p = room.players.find((x) => x.id === from);
+    return p ? { name: p.name, avatar: p.avatar } : {};
+  };
+
   function leaveVoice(socket: Socket) {
     const code = (socket.data as Data).code;
     if (!code) return;
@@ -159,7 +165,7 @@ export function createSocial(
       const retryMs = c.who.kind === "player" ? chatWaitMs(sent, now) : 0;
       if (retryMs > 0) return ack({ ok: false, error: "err.chatSlow", retryMs, params: { seconds: Math.ceil(retryMs / 1000) } });
       c.s.lastChat.set(key, [...sent, now]);
-      const msg: ChatMessage = { id: randomId(10), from: key, text, t: now, ...chatStage(c.room) };
+      const msg: ChatMessage = { id: randomId(10), from: key, ...authorOf(c.room, key), text, t: now, ...chatStage(c.room) };
       c.s.chat.push(msg);
       changed();
       if (c.who.kind === "player") onChat(c.room, key, text);
@@ -267,7 +273,7 @@ export function createSocial(
     const text = sanitizeChat(raw);
     if (!text) return;
     const s = of(room.code);
-    const msg: ChatMessage = { id: randomId(10), from: playerId, text, t: Date.now(), ...chatStage(room) };
+    const msg: ChatMessage = { id: randomId(10), from: playerId, ...authorOf(room, playerId), text, t: Date.now(), ...chatStage(room) };
     s.chat.push(msg);
     changed();
     onChat(room, playerId, text);
@@ -315,5 +321,5 @@ export function createSocial(
     return n;
   }
 
-  return { register, afterChange, dispose, postAs, postGhostSystem, typing, recentChat, clearForNewGame, snapshot, restore };
+  return { register, leaveVoice, afterChange, dispose, postAs, postGhostSystem, typing, recentChat, clearForNewGame, snapshot, restore };
 }
