@@ -718,6 +718,9 @@
     }
   },
   "watch": {
+    "nameTitle": "Watch game",
+    "nameHint": "This name shows when you chat with the dead players.",
+    "nameGo": "Start watching",
     "badge": "Watching",
     "leave": "Leave",
     "chat": "Chat",

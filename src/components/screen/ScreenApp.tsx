@@ -14,7 +14,7 @@ import { VoteBreakdown, nominationOutcomeLine } from "@/components/VoteBreakdown
 import { Avatar, LangSwitch, PhaseIn, Spinner, StyledName, TimerDisplay, phaseKeyOf } from "@/components/ui";
 import { translatorFor, useLocale, useT, type T } from "@/lib/i18n";
 import { emitAck, storage, watchPasswordKey } from "@/lib/socket";
-import { getAuth, loadLocalProfile } from "@/lib/account";
+import { getAuth, loadLocalProfile, saveLocalProfile } from "@/lib/account";
 import { SocialPanel } from "@/components/SocialPanel";
 import { useRoomState } from "@/lib/useRoom";
 import { SfxToggle } from "@/components/Sfx";
@@ -92,6 +92,9 @@ export default function ScreenApp({ code, spectate = false }: { code: string; sp
     if (roomLocale) suggestLocale(roomLocale);
   }, [roomLocale, suggestLocale]);
 
+  // A guest nobody has asked for a name yet: ask here, then go straight to the game.
+  if (spectate && !notFound && error === "err.nameRequired") return <WatchName code={code} onNamed={watch} />;
+
   if (spectate && (error || notFound))
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
@@ -134,6 +137,56 @@ export default function ScreenApp({ code, spectate = false }: { code: string; sp
   );
   if (!spectate) return screen;
   return <Spectating state={state} code={code} screen={screen} />;
+}
+
+/** Asks a guest for the name the dead players' chat shows, and keeps it for next time. */
+function WatchName({ code, onNamed }: { code: string; onNamed: () => Promise<void> }) {
+  const t = useT();
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-20">
+      <LangSwitch />
+      <form
+        className="card flex w-full max-w-sm flex-col gap-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!name.trim() || busy) return;
+          setBusy(true);
+          saveLocalProfile({ ...loadLocalProfile(), name: name.trim() });
+          await onNamed();
+          setBusy(false);
+        }}
+      >
+        <h1 className="text-center font-display text-xl font-black text-moon">
+          👁️ {t("watch.nameTitle")} <span className="font-mono text-gold">{code}</span>
+        </h1>
+        <div>
+          <label className="ui-label" htmlFor="watch-name">
+            {t("player.yourName")}
+          </label>
+          <input
+            id="watch-name"
+            className="ui-input"
+            value={name}
+            maxLength={24}
+            autoComplete="nickname"
+            enterKeyHint="go"
+            autoFocus
+            placeholder={t("player.namePlaceholder")}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <p className="mt-2 text-sm text-white/60">{t("watch.nameHint")}</p>
+        </div>
+        <button className="btn-gold w-full" disabled={!name.trim() || busy}>
+          {t("watch.nameGo")}
+        </button>
+        <a className="btn-ghost w-full" href="/lobby">
+          {t("watch.back")}
+        </a>
+      </form>
+    </main>
+  );
 }
 
 /** The watch page: the screen, a bar saying you are watching, and the chat box. */
