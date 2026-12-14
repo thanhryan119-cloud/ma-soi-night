@@ -42,6 +42,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  // Draw under the notch and the home bar; the --sa* variables keep the controls clear of them.
+  viewportFit: "cover",
   themeColor: "#0d0a22",
 };
 

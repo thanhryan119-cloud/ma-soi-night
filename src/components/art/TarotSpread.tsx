@@ -165,11 +165,11 @@ export function TarotSpread({ className = "" }: { className?: string }) {
             <span className="text-xl leading-none">{ROLES[tipRole].emoji}</span>
             <span className="font-display text-xl font-black text-moon">{t(`roles.${tipRole}.name`)}</span>
           </div>
-          <span className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+          <span className="text-2xs font-semibold tracking-[0.18em] text-gold uppercase">
             {t(`teams.${ROLES[tipRole].team}`)}
           </span>
           <p className="text-sm leading-snug text-white/80">{t(`roles.${tipRole}.desc`)}</p>
-          <span className="mt-0.5 text-[11px] text-gold/70">✦ {t("home.cardRedraw")}</span>
+          <span className="mt-0.5 text-2xs text-gold/70">✦ {t("home.cardRedraw")}</span>
         </div>
       )}
     </div>

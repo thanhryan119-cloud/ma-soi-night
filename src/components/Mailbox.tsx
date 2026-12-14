@@ -104,7 +104,7 @@ export function Mailbox() {
       >
         📬 <span className="sr-only">{t("mail.button")}</span>
         {unread > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-blood px-1 text-[11px] font-black text-white">
+          <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-blood px-1 text-2xs font-black text-white">
             {unread}
           </span>
         )}
@@ -136,9 +136,9 @@ export function Mailbox() {
                     <span className="text-lg leading-none">{isNew ? "✉️" : "📄"}</span>
                     <span className="min-w-0 flex-1">
                       <span className={`block text-sm leading-snug ${isNew ? "font-bold text-moon" : "text-white/80"}`}>{l.title}</span>
-                      <span className="block text-[11px] text-white/40">{l.date ? releaseDate(l.date, locale) : t("mail.fromTeam")}</span>
+                      <span className="block text-2xs text-white/40">{l.date ? releaseDate(l.date, locale) : t("mail.fromTeam")}</span>
                     </span>
-                    {isNew && <span className="shrink-0 rounded bg-blood px-1.5 text-[10px] font-bold text-white">{t("mail.new")}</span>}
+                    {isNew && <span className="shrink-0 rounded bg-blood px-1.5 text-2xs font-bold text-white">{t("mail.new")}</span>}
                   </button>
                   {isOpen && <div className="border-t border-white/10 px-3 py-2.5">{l.body}</div>}
                 </li>

@@ -203,7 +203,7 @@ function RejoinPicker({
   }
 
   return (
-    <main className="fixed inset-0 mx-auto flex max-w-md flex-col px-4 pt-14 pb-4">
+    <main className="fixed inset-0 mx-auto flex max-w-md flex-col px-4 pt-16 pb-[calc(1rem+var(--sab))]">
       <h1 className="shrink-0 text-center font-display text-2xl font-black text-moon">{t("player.rejoinTitle")}</h1>
       {waiting ? (
         <div className="card mt-8 text-center">
@@ -282,7 +282,7 @@ function JoinForm({
   }
 
   return (
-    <main className="fixed inset-0 mx-auto flex max-w-md flex-col px-4 pt-14 pb-4">
+    <main className="fixed inset-0 mx-auto flex max-w-md flex-col px-4 pt-16 pb-[calc(1rem+var(--sab))]">
       <h1 className="shrink-0 text-center font-display text-2xl font-black text-moon">{t("player.joinTitle", { code })}</h1>
       <p className="mt-1 shrink-0 text-center text-sm text-white/60">{t("player.joinNoLogin")}</p>
       {other.dialog}

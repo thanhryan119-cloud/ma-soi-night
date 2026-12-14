@@ -86,7 +86,7 @@ export function useRoleTip(extra?: (role: RoleId) => React.ReactNode) {
               <span className="font-display text-xl font-black text-moon">{t(`roles.${tip.role}.name`)}</span>
               {extra && <span className="ml-auto font-mono text-sm text-gold">{extra(tip.role)}</span>}
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">{t(`teams.${ROLES[tip.role].team}`)}</span>
+            <span className="text-2xs font-semibold tracking-[0.18em] text-gold uppercase">{t(`teams.${ROLES[tip.role].team}`)}</span>
           </div>
         </div>
         <p className="text-sm leading-snug text-white/80">{t(`roles.${tip.role}.desc`)}</p>

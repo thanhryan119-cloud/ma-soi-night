@@ -270,7 +270,7 @@ export function useGlobalChat(visible: boolean) {
 type Global = ReturnType<typeof useGlobalChat>;
 
 const Badge = ({ n }: { n: number }) =>
-  n > 0 ? <span className="rounded-full bg-blood px-1.5 text-[10px] leading-4 font-bold text-white">{n > 99 ? "99+" : n}</span> : null;
+  n > 0 ? <span className="rounded-full bg-blood px-1.5 text-2xs leading-4 font-bold text-white">{n > 99 ? "99+" : n}</span> : null;
 
 /**
  * The tabs (server chat, online, friends, one per private conversation) and the open one.
@@ -309,7 +309,7 @@ export function ServerChat({ chat, canInvite = false, className = "" }: { chat: 
               </button>
               <button
                 type="button"
-                className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[10px] leading-none text-white/50 hover:bg-white/15 hover:text-white"
+                className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-2xs leading-none text-white/50 hover:bg-white/15 hover:text-white"
                 onClick={() => chat.closeDm(id)}
                 aria-label={t("globalChat.closeDm", { name: p.name })}
                 title={t("globalChat.closeDm", { name: p.name })}
@@ -377,20 +377,20 @@ export function GlobalChatLog({ chat, className = "" }: { chat: Global; classNam
                       <ProfileLink userId={m.userId} className="min-w-0">
                         <StyledName p={look} className="truncate text-sm font-bold" />
                       </ProfileLink>
-                      <span className="shrink-0 text-[10px] text-white/40">
+                      <span className="shrink-0 text-2xs text-white/40">
                         {new Date(m.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </span>
                       <span className="ml-auto flex shrink-0 gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                         {me && m.userId !== me.id && (
                           <button
-                            className="text-[10px] text-gold"
+                            className="text-2xs text-gold"
                             onClick={() => chat.openDm({ id: m.userId, name: m.name, avatarUrl: m.avatarUrl, style: m.style })}
                            title={t("globalChat.message")}>
                             ✉️<span className="sr-only">{t("globalChat.message")}</span>
                           </button>
                         )}
                         {me?.isAdmin && (
-                          <button className="text-[10px] text-blood-light" onClick={() => remove(m.id)}>
+                          <button className="text-2xs text-blood-light" onClick={() => remove(m.id)}>
                             {t("globalChat.remove")}
                           </button>
                         )}
@@ -479,7 +479,7 @@ function PersonActions({ chat, u, canInvite }: { chat: Global; u: OnlineUser; ca
           ✔️
         </button>
       ) : rel === "sent" ? (
-        <span className="px-1 text-[10px] text-white/40" title={t("friends.pending")}>
+        <span className="px-1 text-2xs text-white/40" title={t("friends.pending")}>
           ⏳
         </span>
       ) : (
@@ -515,7 +515,7 @@ function PersonRow({ chat, u, online, children }: { chat: Global; u: OnlineUser;
         <span className="flex min-w-0 flex-col items-start">
           <span className="flex max-w-full items-center gap-1">
             <StyledName p={look} className="truncate text-sm font-bold" />
-            {self && <span className="shrink-0 text-[10px] text-white/40">({t("globalChat.you")})</span>}
+            {self && <span className="shrink-0 text-2xs text-white/40">({t("globalChat.you")})</span>}
           </span>
           {online && u.where && <WhereChip where={u.where} link={false} />}
         </span>
@@ -532,7 +532,7 @@ function FriendsList({ chat, canInvite, className = "" }: { chat: Global; canInv
   const isOnline = (id: string) => online.users.some((u) => u.id === id);
   // Online friends first.
   const list = [...friends.friends].sort((a, b) => Number(isOnline(b.id)) - Number(isOnline(a.id)) || a.name.localeCompare(b.name));
-  const heading = "mt-2 mb-1 px-1 text-[11px] font-bold tracking-wide text-gold/80 uppercase first:mt-0";
+  const heading = "mt-2 mb-1 px-1 text-2xs font-bold tracking-wide text-gold/80 uppercase first:mt-0";
   if (!me) return <div className={`flex min-h-0 flex-col justify-end ${className}`}><SignInLine text={t("friends.signIn")} /></div>;
   return (
     <div className={`flex min-h-0 flex-col gap-2 ${className}`}>
@@ -760,7 +760,7 @@ function DirectChat({ chat, peerId, className = "" }: { chat: Global; peerId: st
         <ProfileLink userId={peerId} className="min-w-0 flex-1 gap-2">
           <Avatar p={look} size="sm" />
           <StyledName p={look} className="truncate text-sm font-bold" />
-          <span className={`shrink-0 text-[10px] ${isOnline ? "text-emerald-300" : "text-white/40"}`}>
+          <span className={`shrink-0 text-2xs ${isOnline ? "text-emerald-300" : "text-white/40"}`}>
             {isOnline ? `● ${t("globalChat.tabOnline")}` : t("globalChat.offline")}
           </span>
         </ProfileLink>
@@ -818,17 +818,19 @@ function DirectChat({ chat, peerId, className = "" }: { chat: Global; peerId: st
 }
 
 /**
- * Outside a room: the panel in the corner of the page, open by default. Closing
- * it leaves a button, and the choice is remembered.
+ * Outside a room: the panel in the corner of the page, open by default on a
+ * computer (on a phone it would cover the page). Closing it leaves a button,
+ * and the choice is remembered.
  */
 export function GlobalChat({ render }: { render?: (chat: Global) => React.ReactNode } = {}) {
   const t = useT();
   const [open, setOpenState] = useState(false);
-  useEffect(() => setOpenState(storage.get<boolean>(OPEN_KEY) ?? true), []);
+  useEffect(() => setOpenState(window.matchMedia("(min-width: 640px)").matches && (storage.get<boolean>(OPEN_KEY) ?? true)), []);
   const setOpen = (next: boolean | ((o: boolean) => boolean)) =>
     setOpenState((o) => {
       const v = typeof next === "function" ? next(o) : next;
-      storage.set(OPEN_KEY, v);
+      // A phone always starts closed, so it must not change the computer's choice.
+      if (window.matchMedia("(min-width: 640px)").matches) storage.set(OPEN_KEY, v);
       return v;
     });
   const chat = useGlobalChat(open);
@@ -840,7 +842,7 @@ export function GlobalChat({ render }: { render?: (chat: Global) => React.ReactN
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="btn-gold fixed right-4 bottom-4 z-40 gap-2 rounded-full px-4 py-3 shadow-xl"
+        className="btn-gold fixed right-[calc(1rem+var(--sar))] bottom-[calc(1rem+var(--sab))] z-40 gap-2 rounded-full px-4 py-3 shadow-xl"
         aria-expanded={open}
         title={t("globalChat.title")}
       >
@@ -850,7 +852,7 @@ export function GlobalChat({ render }: { render?: (chat: Global) => React.ReactN
 
       {open && (
         <section
-          className="rise fixed inset-x-2 bottom-20 z-40 flex h-[min(560px,72dvh)] flex-col gap-2 rounded-lg border border-gold/40 bg-night-800/95 p-3 shadow-[0_18px_50px_rgba(0,0,0,0.6),inset_0_0_0_3px_#1a153d] backdrop-blur sm:inset-x-auto sm:right-4 sm:w-96"
+          className="rise fixed inset-x-2 bottom-[calc(5rem+var(--sab))] z-40 flex h-[min(560px,72dvh)] flex-col gap-2 rounded-lg border border-gold/40 bg-night-800/95 p-3 shadow-[0_18px_50px_rgba(0,0,0,0.6),inset_0_0_0_3px_#1a153d] backdrop-blur sm:inset-x-auto sm:right-4 sm:w-96"
           aria-label={t("globalChat.title")}
         >
           <div className="flex items-center gap-2">

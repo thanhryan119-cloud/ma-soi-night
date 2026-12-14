@@ -50,7 +50,7 @@ export function SfxToggle({ className = "btn-ghost btn-sm px-2", withLabel = fal
       aria-label={label}
     >
       {on ? "🔔" : "🔕"}
-      {withLabel && <span> {t("sfx.label")}</span>}
+      {withLabel ? <span> {t("sfx.label")}</span> : <span className="sr-only">{label}</span>}
     </button>
   );
 }

@@ -12,6 +12,27 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.12.0",
+    date: "2026-12-14",
+    title: { vi: "Chơi trên điện thoại dễ hơn", en: "Easier to play on a phone" },
+    items: {
+      vi: [
+        "Trong ván, thanh trên cùng hiện rõ tên bạn và đang là đêm hay ngày. Âm thanh, hồ sơ, bộ sưu tập và rời phòng nằm trong nút ☰.",
+        "Bảng vai trong ván thu lại một dòng, khung chat và danh sách chọn người rộng hơn hẳn.",
+        "Nút bấm to hơn, chữ nhỏ dễ đọc hơn, không bị thanh dưới của điện thoại che.",
+        "Chủ phòng có nút Bắt đầu luôn nằm cuối màn hình khi chỉnh vai.",
+        "Trang chủ và sảnh hết bị tràn ngang. Chat toàn server không tự mở che màn hình nữa.",
+      ],
+      en: [
+        "In a game the top bar shows your name and whether it is night or day. Sound, profile, collection and leaving are behind the ☰ button.",
+        "The list of roles folds to one line, so the chat and the people to pick get much more room.",
+        "Bigger buttons, easier small text, and nothing sits under the phone's home bar.",
+        "The owner's Start button stays at the bottom of the screen while setting up roles.",
+        "The home page and the lobby no longer scroll sideways. The server chat no longer opens over the page by itself.",
+      ],
+    },
+  },
+  {
     version: "1.11.0",
     date: "2026-12-14",
     title: { vi: "Chủ phòng tự bấm bắt đầu, hồn ma đoán vai", en: "The owner starts the game, ghosts guess roles" },

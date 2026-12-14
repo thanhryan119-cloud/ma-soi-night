@@ -5,6 +5,7 @@
 // by itself when the game starts, or when the game moves on while you are alive.
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ClientState } from "@shared/views";
 import { GoogleButton } from "@/components/ProfileEditor";
 import { GOOGLE_CLIENT_ID, useAccount } from "@/lib/account";
@@ -43,6 +44,7 @@ export function RoomWindows({ state }: { state: ClientState }) {
   const button = (win: Win, icon: string, label: string, extra = "") => (
     <button type="button" className={`btn-ghost btn-sm px-2 ${extra}`} title={label} aria-label={label} onClick={() => setOpen(win)}>
       {icon}
+      <span className="sr-only">{label}</span>
     </button>
   );
   const titles: Record<Win, string> = {
@@ -57,9 +59,10 @@ export function RoomWindows({ state }: { state: ClientState }) {
       {account ? button("profile", "👤", titles.profile) : button("signIn", "🔐", titles.signIn, "border-gold/50 text-gold")}
       {button("donate", "☕", titles.donate, "border-pink-300/50 text-pink-200")}
       {button("collection", "🃏", titles.collection)}
-      {open && (
+      {/* Outside the header: on phones these buttons sit in a menu that closes on the tap. */}
+      {open && createPortal(
         <div
-          className="page-enter fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+          className="page-enter fixed inset-0 z-[80] flex items-end justify-center bg-black/70 pb-(--sab) backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setOpen(null)}
           role="dialog"
           aria-modal="true"
@@ -85,7 +88,8 @@ export function RoomWindows({ state }: { state: ClientState }) {
               <iframe src={PAGES[open]} title={titles[open]} className="min-h-0 w-full flex-1 border-0 bg-night-950" />
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

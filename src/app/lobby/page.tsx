@@ -4,11 +4,7 @@
 // under them (add a friend, ask to join their room, or make a room and invite
 // them). Beside them (below on a phone) your name and making a room.
 
-import { SfxToggle } from "@/components/Sfx";
 import Link from "next/link";
-import { CollectionLink } from "@/components/RoleCollection";
-import { DonateLink } from "@/components/Donate";
-import { QuestsLink } from "@/components/Quests";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { RoomSummary } from "@shared/multiplayer";
@@ -28,7 +24,7 @@ import { RoomsCard } from "@/components/RoomList";
 import { GlobalChat, useGlobalChat } from "@/components/GlobalChat";
 import { SignInGate } from "@/components/AuthPanel";
 import { WhereChip, sortByPresence } from "@/components/Friends";
-import { Mailbox } from "@/components/Mailbox";
+import { TopBar } from "@/components/TopBar";
 import { rememberRoomPassword } from "@/components/ShareRoom";
 import { emitAck, getDeviceId, playerKey, storage, watchPasswordKey } from "@/lib/socket";
 
@@ -140,18 +136,9 @@ function Lobby({ chat }: { chat: Chat }) {
   }, [quickPending, state, profile]);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-4 px-4 pt-16 pb-10">
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-4 px-4 pt-16 pb-24">
       <LangSwitch />
-      <div className="fixed top-3 right-3 z-50 flex gap-2">
-        <SfxToggle />
-        <Mailbox />
-        <QuestsLink />
-        <CollectionLink />
-        <DonateLink />
-        <Link href="/profile" className="btn-ghost btn-sm" title={t("profile.open")}>
-          👤 <span className="sr-only">{t("profile.open")}</span>
-        </Link>
-      </div>
+      <TopBar />
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/" className="btn-ghost btn-sm" title={t("common.back")}>
           ←<span className="sr-only">{t("common.back")}</span>
@@ -159,18 +146,23 @@ function Lobby({ chat }: { chat: Chat }) {
         <h1 className="font-display text-3xl font-black text-moon">🌐 {t("lobby.title")}</h1>
         {!connected && <ConnectionDot connected={false} />}
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {/* Phones: one column, with making a room right under the open rooms. */}
+        <div className="flex flex-col gap-4 max-lg:contents">
           <RoomsCard rooms={state?.rooms ?? null} profile={profile} onQuick={() => quickJoin()} quickBusy={quickBusy} />
-          <OnlineCard chat={chat} creator={creator} />
+          <div className="max-lg:order-2">
+            <OnlineCard chat={chat} creator={creator} />
+          </div>
         </div>
         {quickOther.dialog}
-        <div className="flex flex-col gap-4">
-          <section className="card flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-4 max-lg:contents">
+          <section className="card flex flex-col gap-3 p-4 max-lg:order-3">
             <h2 className="text-lg font-bold">{t("lobby.you")}</h2>
             {profile ? <ProfileEditor value={profile} onChange={change} compact /> : <Spinner />}
           </section>
-          <CreateRoomCard profile={profile} creator={creator} />
+          <div className="max-lg:order-1">
+            <CreateRoomCard profile={profile} creator={creator} />
+          </div>
         </div>
       </div>
       {creator.dialogs}
@@ -206,7 +198,7 @@ function OnlineCard({ chat, creator }: { chat: Chat; creator: Creator }) {
                 <span className="flex min-w-0 flex-col items-start">
                   <span className="flex max-w-full items-center gap-1">
                     <StyledName p={lookOf(u)} className="truncate font-semibold" />
-                    {u.id === me?.id && <span className="shrink-0 text-[10px] text-white/40">({t("globalChat.you")})</span>}
+                    {u.id === me?.id && <span className="shrink-0 text-2xs text-white/40">({t("globalChat.you")})</span>}
                   </span>
                   <WhereChip where={u.where} link={false} />
                 </span>
@@ -228,7 +220,7 @@ function PersonButtons({ chat, creator, u }: { chat: Chat; creator: Creator; u: 
   const rel = chat.relation(u.id);
   const where = u.where;
   return (
-    <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1">
+    <span className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
       {rel === "none" ? (
         <button type="button" className={`${actBtn} border-gold/40 text-gold`} onClick={() => chat.addFriend(u)}>
           🤝 {t("friends.add")}
@@ -238,7 +230,7 @@ function PersonButtons({ chat, creator, u }: { chat: Chat; creator: Creator; u: 
           ✔️ {t("friends.accept")}
         </button>
       ) : rel === "sent" ? (
-        <span className="px-1 text-[11px] text-white/40" title={t("friends.pending")}>
+        <span className="px-1 text-2xs text-white/40" title={t("friends.pending")}>
           ⏳ {t("friends.outgoing")}
         </span>
       ) : (
@@ -403,7 +395,7 @@ function CreateRoomCard({ profile, creator }: { profile: LocalProfile | null; cr
         </button>
       </div>
       {!showOptions && (
-        <div className="flex flex-wrap gap-1 text-[11px] text-white/60">
+        <div className="flex flex-wrap gap-1 text-2xs text-white/60">
           <span className="chip py-0">{machine ? `🤖 ${t("lobby.machineHost")}` : `🎙️ ${t("lobby.humanHost")}`}</span>
           <span className="chip py-0">{roomLocale.toUpperCase()}</span>
           {withPassword && <span className="chip py-0">🔒 {t("lobby.usePassword")}</span>}

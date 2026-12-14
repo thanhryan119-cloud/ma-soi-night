@@ -5,6 +5,7 @@
 // scan it with their banking app. Donations unlock nothing.
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n";
 import { toast } from "./ui";
 
@@ -70,7 +71,7 @@ export function DonateDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div
-      className="page-enter fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+      className="page-enter fixed inset-0 z-[90] flex items-end justify-center bg-black/70 pb-(--sab) backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -91,7 +92,8 @@ function DonateTrigger({ className, title, children }: { className: string; titl
       <button type="button" className={className} title={title} onClick={() => setOpen(true)}>
         {children}
       </button>
-      {open && <DonateDialog onClose={() => setOpen(false)} />}
+      {/* Outside the button's parent, which may be a menu that closes on this tap. */}
+      {open && createPortal(<DonateDialog onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }

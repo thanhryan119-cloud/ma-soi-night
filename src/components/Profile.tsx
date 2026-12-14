@@ -100,7 +100,7 @@ export function ProfileHost() {
   const close = () => setTarget(null);
   return (
     <div
-      className="page-enter fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="page-enter fixed inset-0 z-[90] flex items-end justify-center bg-black/70 pb-(--sab) backdrop-blur-sm sm:items-center sm:p-4"
       onClick={close}
       role="dialog"
       aria-modal="true"
@@ -179,8 +179,8 @@ function ModeCard({ icon, label, rule, c }: { icon: string; label: string; rule:
         {icon} {label}
       </span>
       <span className="font-display text-2xl font-black text-gold tabular-nums">{pct(c)}</span>
-      <span className="text-[11px] text-white/60 tabular-nums">{t("stats.gamesWins", { games: c.games, wins: c.wins })}</span>
-      <span className="text-[10px] leading-tight text-white/40">{rule}</span>
+      <span className="text-2xs text-white/60 tabular-nums">{t("stats.gamesWins", { games: c.games, wins: c.wins })}</span>
+      <span className="text-2xs leading-tight text-white/40">{rule}</span>
     </div>
   );
 }
@@ -189,7 +189,7 @@ function Tile({ label, value, accent = false }: { label: string; value: string |
   return (
     <div className="flex flex-col items-center justify-center rounded-xl bg-white/5 px-2 py-3 text-center">
       <span className={`font-display text-2xl font-black tabular-nums ${accent ? "text-gold" : "text-moon"}`}>{value}</span>
-      <span className="mt-0.5 text-[11px] leading-tight text-white/60">{label}</span>
+      <span className="mt-0.5 text-2xs leading-tight text-white/60">{label}</span>
     </div>
   );
 }
@@ -217,7 +217,7 @@ function RateTile({ icon, label, c, color }: { icon: string; label: string; c: W
         <span className="font-display text-xl leading-tight font-black tabular-nums" style={{ color }}>
           {pct(c)}
         </span>
-        <span className="truncate text-[11px] text-white/50 tabular-nums">{t("stats.gamesWins", { games: c.games, wins: c.wins })}</span>
+        <span className="truncate text-2xs text-white/50 tabular-nums">{t("stats.gamesWins", { games: c.games, wins: c.wins })}</span>
       </span>
     </li>
   );
@@ -352,11 +352,11 @@ export function StatsView({ stats }: { stats: UserStats | null }) {
                 {g.humans === undefined ? t("stats.playersCount", { n: g.players }) : t("stats.humansCount", { n: g.humans })}
               </span>
               {g.counted === false && (
-                <span className="chip shrink-0 py-0 text-[10px]" title={t("stats.countRule", { min: MIN_HUMANS_FOR_STATS })}>
+                <span className="chip shrink-0 py-0 text-2xs" title={t("stats.countRule", { min: MIN_HUMANS_FOR_STATS })}>
                   {t("stats.notCounted")}
                 </span>
               )}
-              <span className="shrink-0 text-[11px] text-white/40 tabular-nums">{new Date(g.t).toLocaleDateString(locale)}</span>
+              <span className="shrink-0 text-2xs text-white/40 tabular-nums">{new Date(g.t).toLocaleDateString(locale)}</span>
               {g.gameId && <span className="shrink-0 text-xs text-gold" aria-hidden>▶</span>}
             </button>
             </li>

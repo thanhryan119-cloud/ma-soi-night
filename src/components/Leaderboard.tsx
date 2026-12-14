@@ -65,7 +65,7 @@ export function Leaderboard({ className = "mt-10" }: { className?: string }) {
   const stat = (r: LeaderboardRow) => categoryLine(r, mode, cat);
 
   return (
-    <section className={`card p-5 sm:p-6 ${className}`}>
+    <section className={`card p-4 sm:p-6 ${className}`}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-bold">🏆 {t("leaderboard.title")}</h2>
         {rows && <span className="chip">{t("leaderboard.accounts", { count: rows.length })}</span>}
@@ -77,7 +77,7 @@ export function Leaderboard({ className = "mt-10" }: { className?: string }) {
               role="tab"
               aria-selected={mode === m}
               onClick={() => setMode(m)}
-              className={`rounded-full px-3 py-1 font-semibold whitespace-nowrap transition ${mode === m ? "bg-gold text-night-950" : "text-white/60 hover:text-white"}`}
+              className={`rounded-full px-3 py-1 pointer-coarse:min-h-10 font-semibold whitespace-nowrap transition ${mode === m ? "bg-gold text-night-950" : "text-white/60 hover:text-white"}`}
             >
               {m === "casual" ? "🎲" : "🏆"} {t(`stats.${m}`)}
             </button>
@@ -92,7 +92,7 @@ export function Leaderboard({ className = "mt-10" }: { className?: string }) {
             role="tab"
             aria-selected={cat === c}
             onClick={() => setCat(c)}
-            className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition ${
+            className={`shrink-0 rounded-lg border px-3 py-1.5 pointer-coarse:min-h-11 text-sm font-semibold whitespace-nowrap transition ${
               cat === c ? "border-gold/60 bg-gold/15 text-gold" : "border-white/10 bg-white/5 text-white/60 hover:text-white"
             }`}
           >
@@ -135,7 +135,7 @@ export function Leaderboard({ className = "mt-10" }: { className?: string }) {
                   <Avatar p={lookOf(r)} size="lg" />
                   <StyledName p={lookOf(r)} className="w-full truncate text-center text-sm font-semibold" />
                   <span className="font-display text-2xl leading-none font-black tabular-nums">{Math.round(s.winRate * 100)}%</span>
-                  <span className="text-[11px] text-white/50 tabular-nums">{t("leaderboard.record", { wins: s.wins, games: s.games })}</span>
+                  <span className="text-2xs text-white/50 tabular-nums">{t("leaderboard.record", { wins: s.wins, games: s.games })}</span>
                 </button>
               );
             })}
@@ -161,10 +161,10 @@ export function Leaderboard({ className = "mt-10" }: { className?: string }) {
                         <span className="w-6 shrink-0 text-center font-display text-lg font-black text-white/50 tabular-nums">{i + 1}</span>
                         <Avatar p={lookOf(r)} size="md" />
                         <StyledName p={lookOf(r)} className="min-w-0 flex-1 truncate font-semibold" />
-                        {r.userId === me && <span className="chip hidden shrink-0 py-0 text-[10px] sm:inline-flex">{t("leaderboard.you")}</span>}
+                        {r.userId === me && <span className="chip hidden shrink-0 py-0 text-2xs sm:inline-flex">{t("leaderboard.you")}</span>}
                         <span className="flex shrink-0 flex-col items-end leading-tight">
                           <span className="text-lg font-black tabular-nums">{Math.round(s.winRate * 100)}%</span>
-                          <span className="text-[11px] text-white/50 tabular-nums">{t("leaderboard.record", { wins: s.wins, games: s.games })}</span>
+                          <span className="text-2xs text-white/50 tabular-nums">{t("leaderboard.record", { wins: s.wins, games: s.games })}</span>
                         </span>
                       </button>
                     </li>

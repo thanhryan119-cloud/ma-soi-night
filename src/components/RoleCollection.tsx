@@ -35,7 +35,7 @@ const TIER_ICON: Record<CardTier, string> = { bronze: "🥉", silver: "🥈", go
 export function TierChip({ tier, className = "" }: { tier: CardTier; className?: string }) {
   const t = useT();
   return (
-    <span className={`chip py-0 text-[11px] font-bold tier-chip-${tier} ${className}`}>
+    <span className={`chip py-0 text-2xs font-bold tier-chip-${tier} ${className}`}>
       <span className="[color:initial]">{TIER_ICON[tier]}</span> {t(`collection.tier.${tier}`)}
     </span>
   );
@@ -56,7 +56,7 @@ export function CollectionSummary({ stats }: { stats: UserStats | null | undefin
               {atLeast[tier]}
               <span className="text-sm font-normal text-white/40">/{total}</span>
             </span>
-            <span className="text-[11px] text-white/50">{t("collection.tierNeeds", { n: TIER_WINS[tier] })}</span>
+            <span className="text-2xs text-white/50">{t("collection.tierNeeds", { n: TIER_WINS[tier] })}</span>
           </li>
         ))}
       </ul>
@@ -76,13 +76,13 @@ function CollectionCard({ role, wins, tips }: { role: (typeof ROLE_IDS)[number];
         <RoleArt role={role} tier={tier} locked={!tier} className="w-full" />
       </CardButton>
       <div className="flex min-h-5 items-center justify-between gap-1">
-        {tier ? <TierChip tier={tier} /> : <span className="text-[11px] text-white/40">{t("collection.locked")}</span>}
+        {tier ? <TierChip tier={tier} /> : <span className="text-2xs text-white/40">{t("collection.locked")}</span>}
         <span className="shrink-0 text-xs font-bold text-white/70 tabular-nums">{t("collection.wins", { n: wins })}</span>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-white/10" title={next ? t("collection.toNext", { n: next.wins - wins, tier: t(`collection.tier.${next.tier}`) }) : t("collection.maxed")}>
         <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, background: ROLES[role].color }} />
       </div>
-      <span className="text-[10px] leading-tight text-white/45">
+      <span className="text-2xs leading-tight text-white/45">
         {next ? t("collection.toNext", { n: next.wins - wins, tier: t(`collection.tier.${next.tier}`) }) : t("collection.maxed")}
       </span>
     </li>
@@ -119,7 +119,7 @@ export function CollectionPeek({ stats }: { stats: UserStats | null | undefined 
               <CardButton role={r} tips={tips}>
                 <RoleArt role={r} tier={tierFor(roleWins(stats, r))} className="w-full" />
               </CardButton>
-              <span className="text-[10px] text-white/60 tabular-nums">{t("collection.wins", { n: roleWins(stats, r) })}</span>
+              <span className="text-2xs text-white/60 tabular-nums">{t("collection.wins", { n: roleWins(stats, r) })}</span>
             </li>
           ))}
         </ul>

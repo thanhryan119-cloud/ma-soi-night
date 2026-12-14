@@ -53,7 +53,7 @@ export default function ProfilePage() {
     alive: true,
   };
   return (
-    <main className={`mx-auto flex min-h-dvh max-w-lg flex-col gap-6 px-4 pb-10 ${embedded ? "pt-4" : "pt-16"}`}>
+    <main className={`mx-auto flex min-h-dvh max-w-lg flex-col gap-6 px-4 pb-24 ${embedded ? "pt-4" : "pt-16"}`}>
       {!embedded && <GlobalChat />}
       {!embedded && <LangSwitch />}
       <div className="flex items-center gap-3">
@@ -63,11 +63,12 @@ export default function ProfilePage() {
           </Link>
         )}
         <h1 className="font-display text-3xl font-black">{t("profile.title")}</h1>
-        <span className="ml-auto">
+        {/* Phones: up beside the language switch, so the title keeps its line. */}
+        <span className={`ml-auto flex gap-3 ${embedded ? "" : "max-sm:fixed max-sm:top-3 max-sm:right-[calc(0.75rem+var(--sar))] max-sm:z-50 max-sm:gap-2"}`}>
           <QuestsLink />
+          <CollectionLink />
+          <DonateLink />
         </span>
-        <CollectionLink />
-        <DonateLink />
       </div>
       {look && (
         <ProfileCard bg={look.style.card} className="flex items-center gap-4 px-5 py-8">
@@ -83,7 +84,7 @@ export default function ProfilePage() {
       <MyStats />
       {editing && profile && (
         <div
-          className="page-enter fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="page-enter fixed inset-0 z-[90] flex items-end justify-center bg-black/70 pb-(--sab) backdrop-blur-sm sm:items-center sm:p-4"
           onClick={closeEditor}
           role="dialog"
           aria-modal="true"

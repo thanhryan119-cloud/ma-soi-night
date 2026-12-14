@@ -27,12 +27,12 @@ export function RoomsCard({
 }) {
   const t = useT();
   return (
-    <section className="card flex min-h-64 flex-col gap-3 p-5 sm:p-6">
-      <div className="flex items-center gap-2">
-        <h2 className="font-display text-2xl font-black text-moon">🚪 {t("lobby.rooms")}</h2>
+    <section className="card flex flex-col gap-3 p-4 sm:min-h-64 sm:p-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-display text-xl font-black whitespace-nowrap text-moon sm:text-2xl">🚪 {t("lobby.rooms")}</h2>
         {rooms && <span className="chip">{rooms.length}</span>}
         {onQuick && (
-          <button className="btn-gold btn-sm ml-auto" onClick={onQuick} disabled={!rooms || !profile || quickBusy}>
+          <button className="btn-gold btn-sm ml-auto whitespace-nowrap" onClick={onQuick} disabled={!rooms || !profile || quickBusy}>
             ⚡ {quickBusy ? t("lobby.quickJoining") : t("lobby.quickButton")}
           </button>
         )}
@@ -40,7 +40,7 @@ export function RoomsCard({
       {!rooms ? (
         <Spinner />
       ) : !rooms.length ? (
-        <p className="py-6 text-center text-white/50">{t("lobby.noRooms")}</p>
+        <p className="py-3 text-center text-white/50 sm:py-6">{t("lobby.noRooms")}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {rooms.map((r) => (
@@ -104,9 +104,9 @@ function RoomRow({ room, profile }: { room: RoomSummary; profile: LocalProfile |
           <div className="flex items-center gap-1.5 font-semibold">
             {room.locked && <span title={t("lobby.locked")}>🔒</span>}
             <span className="truncate">{t("lobby.roomOf", { name: room.title })}</span>
-            <span className="font-mono text-xs text-white/40">{room.code}</span>
+            <span className="shrink-0 font-mono text-xs text-white/40">{room.code}</span>
           </div>
-          <div className="mt-1 flex flex-wrap gap-1 text-[11px] text-white/60">
+          <div className="mt-1 flex flex-wrap gap-1 text-2xs text-white/60">
             <span className="chip py-0">{room.machineHost ? `🤖 ${t("lobby.machineHost")}` : `🎙️ ${t("lobby.humanHost")}`}</span>
             <span className="chip py-0">
               👥 {room.players}/{room.max}

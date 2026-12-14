@@ -4,6 +4,7 @@
     "tagline": "Run a live Werewolf game. Scan a QR code, get your role, vote on your phone."
   },
   "common": {
+    "menu": "Open menu",
     "confirm": "Confirm",
     "cancel": "Cancel",
     "save": "Save",

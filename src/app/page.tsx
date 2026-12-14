@@ -1,13 +1,10 @@
 "use client";
 
-import { SfxToggle } from "@/components/Sfx";
 import Link from "next/link";
-import { CollectionLink } from "@/components/RoleCollection";
-import { DonateButton, DonateLink } from "@/components/Donate";
+import { DonateButton } from "@/components/Donate";
 import { RoomsCard } from "@/components/RoomList";
 import { useLobby } from "@/lib/lobby";
 import { loadLocalProfile, type LocalProfile } from "@/lib/account";
-import { QuestsLink } from "@/components/Quests";
 import { TarotSpread } from "@/components/art/TarotSpread";
 import { useEffect, useState } from "react";
 import { ROLE_IDS } from "@shared/roles";
@@ -17,7 +14,7 @@ import { Leaderboard } from "@/components/Leaderboard";
 import { GlobalChat, useGlobalChat } from "@/components/GlobalChat";
 
 type Chat = ReturnType<typeof useGlobalChat>;
-import { Mailbox } from "@/components/Mailbox";
+import { TopBar } from "@/components/TopBar";
 import { OnlinePeople } from "@/components/OnlinePeople";
 import { HowToPlay } from "@/components/HowToPlay";
 import { InstallPrompt } from "@/components/InstallPrompt";
@@ -39,31 +36,22 @@ function HomePage({ chat }: { chat: Chat }) {
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 pt-14 pb-28 sm:pt-16">
       <LangSwitch />
       <InstallPrompt />
-      <div className="fixed top-3 right-3 z-50 flex gap-2">
-        <SfxToggle />
-        <Mailbox />
-        <QuestsLink />
-        <CollectionLink />
-        <DonateLink />
-        <Link href="/profile" className="btn-ghost btn-sm" title={t("profile.open")}>
-          👤 <span className="sr-only">{t("profile.open")}</span>
-        </Link>
-      </div>
+      <TopBar />
 
       <header className="flex flex-col items-center text-center">
         <TarotSpread className="mb-12 sm:mb-14" />
-        <h1 className="font-display text-5xl font-black tracking-tight text-moon drop-shadow-[0_4px_24px_rgba(232,180,90,0.35)] sm:text-7xl">
+        <h1 className="font-display text-[2.75rem] leading-none font-black tracking-tight text-moon drop-shadow-[0_4px_24px_rgba(232,180,90,0.35)] sm:text-7xl">
           {t("app.name")}
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-white/75 sm:text-xl">{t("home.heroTagline")}</p>
         <LiveStats online={online} />
 
-        <Link href="/lobby?quick=1" className="cta-play mt-8 w-full max-w-xl px-8 py-5 sm:py-6">
+        <Link href="/lobby?quick=1" className="cta-play mt-6 w-full max-w-xl px-4 py-5 sm:mt-8 sm:px-8 sm:py-6">
           <span className="font-display text-3xl font-black tracking-wide uppercase sm:text-4xl">⚡ {t("home.ctaPlay")}</span>
           <span className="text-sm font-semibold opacity-80 sm:text-base">{t("home.ctaPlaySub")}</span>
         </Link>
         <DonateButton className="mt-3 w-full max-w-xl" />
-        <div className="mt-4 flex w-full max-w-xl flex-col gap-2 sm:flex-row">
+        <div className="mt-4 grid w-full max-w-xl grid-cols-2 gap-2 sm:flex [&>*:first-child]:col-span-2">
           <Link href="/lobby" className="btn-ghost flex-1 py-3 text-base">
             🌐 {t("home.ctaLobby")}
           </Link>
@@ -80,7 +68,7 @@ function HomePage({ chat }: { chat: Chat }) {
       <HomeRooms />
 
       {/* The online board takes the leaderboard's height: out of the flow on wide screens (important: .card sets position), it scrolls inside. */}
-      <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="relative lg:min-h-[28rem]">
           <OnlinePeople chat={chat} className="lg:absolute! lg:inset-0" />
         </div>

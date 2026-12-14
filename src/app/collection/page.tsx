@@ -19,7 +19,7 @@ export default function CollectionPage() {
   const account = useAccount();
   const stats = useMyStats(account?.user.id, true);
   return (
-    <main className={`mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 pb-10 ${embedded ? "pt-4" : "pt-16"}`}>
+    <main className={`mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 pb-24 ${embedded ? "pt-4" : "pt-16"}`}>
       {!embedded && <GlobalChat />}
       {!embedded && <LangSwitch />}
       <div className="flex flex-wrap items-center gap-3">

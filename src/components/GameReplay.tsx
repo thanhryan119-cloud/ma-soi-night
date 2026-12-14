@@ -67,7 +67,7 @@ export function GameReplayHost() {
   const close = () => setId(null);
   return (
     <div
-      className="page-enter fixed inset-0 z-[95] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="page-enter fixed inset-0 z-[95] flex items-end justify-center bg-black/70 pb-(--sab) backdrop-blur-sm sm:items-center sm:p-4"
       onClick={close}
       role="dialog"
       aria-modal="true"

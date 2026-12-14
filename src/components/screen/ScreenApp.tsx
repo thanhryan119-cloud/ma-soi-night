@@ -114,9 +114,10 @@ export default function ScreenApp({ code, spectate = false }: { code: string; sp
         </div>
       )}
       <div className={`fixed top-3 z-40 font-display text-lg font-black text-moon/70 ${!state || state.phase.kind === "lobby" ? "left-28" : "left-4"}`}>
-        {t("app.name")} · <span className="font-mono text-gold">{code}</span>
+        <span className={spectate ? "max-sm:hidden" : ""}>{t("app.name")} · </span>
+        <span className="font-mono text-gold">{code}</span>
       </div>
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-20 text-center sm:px-6">
         {notFound ? (
           <p className="text-3xl">{t("screen.notFound")}</p>
         ) : !state ? (
@@ -144,8 +145,8 @@ function Spectating({ state, code, screen }: { state: ClientState | null; code: 
   return (
     <div className="lg:flex lg:h-dvh">
       <div className="relative min-w-0 lg:flex-1 lg:overflow-y-auto">
-        <div className="fixed top-14 right-3 z-40 flex items-center gap-2 sm:top-3 lg:absolute">
-          <span className="chip bg-night-900/80 text-sky-200">👁️ {t("watch.badge")}</span>
+        <div className="fixed top-2 right-[calc(0.75rem+var(--sar))] z-40 flex items-center gap-2 sm:top-3 lg:absolute">
+          <span className="chip max-sm:hidden bg-night-900/80 text-sky-200">👁️ {t("watch.badge")}</span>
           <SfxToggle className="btn-ghost btn-sm bg-night-900/80 px-2" />
           <a className="btn-ghost btn-sm bg-night-900/80" href="/lobby">
             {t("watch.leave")}
@@ -160,7 +161,7 @@ function Spectating({ state, code, screen }: { state: ClientState | null; code: 
           </aside>
           <button
             type="button"
-            className="btn-gold fixed right-4 bottom-4 z-40 rounded-full px-4 py-3 shadow-xl lg:hidden"
+            className="btn-gold fixed right-[calc(1rem+var(--sar))] bottom-[calc(1rem+var(--sab))] z-40 rounded-full px-4 py-3 shadow-xl lg:hidden"
             onClick={() => setChatOpen(true)}
           >
             💬 {t("watch.chat")}
@@ -168,7 +169,7 @@ function Spectating({ state, code, screen }: { state: ClientState | null; code: 
           {canBet && (
             <button
               type="button"
-              className="btn fixed bottom-4 left-4 z-40 rounded-full bg-violet-500 px-4 py-3 font-bold text-white shadow-xl hover:bg-violet-400"
+              className="btn fixed bottom-[calc(1rem+var(--sab))] left-[calc(1rem+var(--sal))] z-40 rounded-full bg-violet-500 px-4 py-3 font-bold text-white shadow-xl hover:bg-violet-400"
               onClick={() => setProphecyOpen(true)}
             >
               🔮 {t("prophecy.button")}
@@ -176,7 +177,7 @@ function Spectating({ state, code, screen }: { state: ClientState | null; code: 
             </button>
           )}
           {prophecyOpen && canBet && (
-            <div className="fixed inset-0 z-50 flex justify-center bg-night-950/95 p-2">
+            <div className="fixed inset-0 z-50 flex justify-center bg-night-950 p-2 pb-[calc(0.5rem+var(--sab))]">
               <div className="flex w-full max-w-lg flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <h2 className="min-w-0 flex-1 truncate font-display text-lg font-black text-moon">🔮 {t("prophecy.title")}</h2>
@@ -191,7 +192,7 @@ function Spectating({ state, code, screen }: { state: ClientState | null; code: 
             </div>
           )}
           {chatOpen && (
-            <div className="fixed inset-0 z-50 flex flex-col gap-2 bg-night-950/95 p-2 lg:hidden">
+            <div className="fixed inset-0 z-50 flex flex-col gap-2 bg-night-950 p-2 pb-[calc(0.5rem+var(--sab))] lg:hidden">
               <div className="flex items-center gap-2">
                 <h2 className="min-w-0 flex-1 truncate font-display text-lg font-black text-moon">
                   👁️ {t("watch.badge")} · <span className="font-mono text-gold">{code}</span>
@@ -238,8 +239,8 @@ function ScreenBody({ state, offset, t }: { state: ClientState; offset: number; 
   // The shared screen is read from across the room; a spectator holds their own device.
   const title = spectator
     ? "font-display text-4xl font-black text-moon md:text-6xl"
-    : "font-display text-6xl font-black text-moon md:text-7xl";
-  const bigTimer = spectator ? "text-7xl leading-none md:text-9xl" : "text-[10rem] leading-none";
+    : "font-display text-4xl font-black text-moon sm:text-6xl md:text-7xl";
+  const bigTimer = spectator ? "text-7xl leading-none md:text-9xl" : "text-8xl leading-none sm:text-[10rem]";
 
   switch (k) {
     case "lobby":
@@ -351,7 +352,7 @@ function ScreenBody({ state, offset, t }: { state: ClientState; offset: number; 
         <div className="flex w-full max-w-5xl flex-col items-center gap-8">
           <Bi k="phase.defense" className={title} />
           <NominationBars state={state} players={players} />
-          <TimerDisplay timer={state.timer} offset={offset} className="text-8xl" />
+          <TimerDisplay timer={state.timer} offset={offset} className="text-7xl sm:text-8xl" />
         </div>
       );
     case "verdict": {
@@ -385,10 +386,10 @@ function ScreenBody({ state, offset, t }: { state: ClientState; offset: number; 
           </div>
           <Bi
             k={r.idiotRevealed ? "player.idiotRevealed" : r.executed ? "screen.executed" : "screen.spared"}
-            className={`font-display text-7xl font-black ${r.idiotRevealed ? "text-teal-300" : r.executed ? "text-blood-light" : "text-emerald-300"}`}
+            className={`font-display text-5xl font-black sm:text-7xl ${r.idiotRevealed ? "text-teal-300" : r.executed ? "text-blood-light" : "text-emerald-300"}`}
           />
           {r.idiotRevealed && <Bi k="player.idiotRevealedDesc" params={{ name: p?.name ?? "?" }} className="text-3xl text-teal-200" />}
-          <div className="flex gap-10 text-5xl font-black">
+          <div className="flex gap-10 text-4xl font-black sm:text-5xl">
             <span className="text-blood-light">🪢 {r.execute}</span>
             <span className="text-emerald-300">🕊️ {r.spare}</span>
           </div>
@@ -444,21 +445,21 @@ function WatchLobby({ state }: { state: ClientState }) {
 function LobbyScreen({ state }: { state: ClientState }) {
   const { url } = useJoinUrl(state.code);
   return (
-    <div className="grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2">
+    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-2">
       <div className="flex flex-col items-center gap-6">
         <div className="rounded-xl bg-white p-6">
-          {url && <QRCodeSVG value={url} size={340} level="M" marginSize={0} />}
+          {url && <QRCodeSVG value={url} size={340} level="M" marginSize={0} className="h-auto w-[min(340px,64vw)]" />}
         </div>
-        <div className="font-mono text-8xl font-black tracking-[0.2em] text-gold">{state.code}</div>
+        <div className="pl-[0.2em] font-mono text-5xl font-black tracking-[0.2em] sm:text-8xl text-gold">{state.code}</div>
         <div className="text-xl text-white/60">
-          <Bi k="screen.joinAt" as="p" sub="inline text-white/40" /> <span className="font-mono text-white">{url}</span>
+          <Bi k="screen.joinAt" as="p" sub="inline text-white/40" /> <span className="font-mono break-all text-white max-sm:text-base">{url}</span>
         </div>
       </div>
       <div className="flex flex-col items-center gap-6">
         <Bi
           k={state.players.length ? "player.inLobby" : "screen.waitingPlayers"}
           params={{ count: state.players.length }}
-          className="font-display text-5xl font-black text-moon"
+          className="font-display text-3xl font-black text-moon sm:text-5xl"
         />
         <div className="flex flex-wrap justify-center gap-4">
           {state.players.map((p) => (
